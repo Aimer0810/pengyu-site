@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Polaroid from '../components/Polaroid.astro';
+import { site } from '../data/site';
+---
+
+<BaseLayout title="关于我" description={`关于${site.name}：${site.role}、${site.tagline}、现居${site.city}。`}>
+  <div class="container-page page-shell">
+    <header class="page-head">
+      <h1 class="page-title">关于我</h1>
+      <p class="page-count">{site.city} · {site.role}</p>
+    </header>
+
+    <div class="about-layout">
+      <div class="about-photo">
+        <Polaroid
+          src={site.photo.src}
+          alt={site.photo.alt}
+          caption={site.photo.caption}
+          sizes="(max-width: 960px) 60vw, 240px"
+        />
+      </div>
+
+      <div class="about-sheet paper-sheet">
+        <p class="about-lead">{site.name}，{site.role}，{site.tagline}，现居{site.city}。</p>
+        <p class="about-text">{site.aboutLead}</p>
+
+        <section class="about-section" aria-labelledby="about-experience">
+          <h2 class="about-section__title" id="about-experience">经历</h2>
+          <ul class="experience-list">
+            {
+              site.experiences.map((experience) => (
+                <li class="experience-item">
+                  <span class="experience-item__period">{experience.period}</span>
+                  <div>
+                    <h3 class="experience-item__title">{experience.title}</h3>
+                    <p class="experience-item__desc">{experience.description}</p>
+                  </div>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <section class="about-section" aria-labelledby="about-tools">
+          <h2 class="about-section__title" id="about-tools">工具</h2>
+          <ul class="tool-list">
+            {site.tools.map((tool) => <li>{tool}</li>)}
+          </ul>
+        </section>
+
+        <section class="about-section about-section--contact" aria-labelledby="about-contact">
+          <h2 class="about-section__title" id="about-contact">联系方式</h2>
+          <div class="contact-list contact-list--dark">
+            <div class="contact-item">
+              <span class="contact-item__label">邮箱</span>
+              <a class="text-link contact-item__value" href={`mailto:${site.email}`}>{site.email}</a>
+            </div>
+            <div class="contact-item">
+              <span class="contact-item__label">GitHub</span>
+              <a
+                class="text-link contact-item__value"
+                href={site.github}
+                target="_blank"
+                rel="me noopener noreferrer"
+              >
+                Aimer0810<span class="arrow" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,43 @@
+---
+import type { BlogEntry, WorkEntry } from '../lib/content';
+import { site } from '../data/site';
+import ProjectCard from './ProjectCard.astro';
+import PostCard from './PostCard.astro';
+import Polaroid from './Polaroid.astro';
+import StickyNote from './StickyNote';
+
+interface Props {
+  project?: WorkEntry;
+  post?: BlogEntry;
+}
+
+const { project, post } = Astro.props;
+---
+
+<div class="desk-collage">
+  <h2 class="sr-only">最近在做和最近写的</h2>
+
+  {
+    project && (
+      <div class="desk-item desk-project">
+        <ProjectCard project={project} variant="desk" priority />
+      </div>
+    )
+  }
+
+  {
+    post && (
+      <div class="desk-item desk-post">
+        <PostCard post={post} variant="desk" />
+      </div>
+    )
+  }
+
+  <div class="desk-item desk-polaroid">
+    <Polaroid src={site.photo.src} alt={site.photo.alt} caption={site.photo.caption} />
+  </div>
+
+  <div class="desk-item desk-note">
+    <StickyNote messages={site.stickyNotes} client:visible />
+  </div>
+</div>

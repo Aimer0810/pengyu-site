@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BlogFilters from '../../components/BlogFilters.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getPublishedPosts } from '../../lib/content';
+
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout title="文章" description="彭雨写过的文章。">
+  <div class="container-page page-shell">
+    <header class="page-head">
+      <h1 class="page-title">文章</h1>
+      <p class="page-count">{posts.length} 篇文章</p>
+    </header>
+
+    <div class="blog-layout">
+      <div class="blog-main">
+        <h2 class="sr-only">全部文章</h2>
+        {
+          posts.length > 0 ? (
+            posts.map((post) => <PostCard post={post} variant="card" />)
+          ) : (
+            <p class="meta">[还没有文章，之后会出现在这里]</p>
+          )
+        }
+      </div>
+      <BlogFilters />
+    </div>
+  </div>
+</BaseLayout>

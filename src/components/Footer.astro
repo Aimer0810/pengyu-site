@@ -1,0 +1,18 @@
+---
+import MetaBar from './MetaBar.astro';
+import { site } from '../data/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container-page">
+    <MetaBar />
+    <div class="site-footer__bottom">
+      <p class="site-footer__copy">© {year} {site.name} · {site.city}</p>
+      <a class="text-link site-footer__top" href="#top">
+        回到顶部<span class="arrow" aria-hidden="true">↑</span>
+      </a>
+    </div>
+  </div>
+</footer>

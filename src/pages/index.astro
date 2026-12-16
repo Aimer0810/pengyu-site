@@ -1,0 +1,126 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroIntro from '../components/HeroIntro.astro';
+import DeskCollage from '../components/DeskCollage.astro';
+import MetaBar from '../components/MetaBar.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import PostCard from '../components/PostCard.astro';
+import Polaroid from '../components/Polaroid.astro';
+import { site } from '../data/site';
+import { getPublishedPosts, getWorks } from '../lib/content';
+
+const [works, posts] = await Promise.all([getWorks(), getPublishedPosts()]);
+const featuredWorks = works.filter((work) => work.data.featured);
+const topProjects = (featuredWorks.length > 0 ? featuredWorks : works).slice(0, 2);
+const latestPosts = posts.slice(0, 3);
+const latestWork = works[0];
+const latestPost = posts[0];
+---
+
+<BaseLayout>
+  <section class="hero-screen" aria-labelledby="hero-title">
+    <div class="hero-grid">
+      <HeroIntro />
+      <DeskCollage project={latestWork} post={latestPost} />
+    </div>
+    <div class="hero-meta">
+      <MetaBar />
+    </div>
+  </section>
+
+  <div class="container-page home-folders">
+    <section class="folder" aria-labelledby="projects-title">
+      <div class="folder-head">
+        <h2 class="folder-tab" id="projects-title">精选项目</h2>
+        <a class="text-link folder-more" href="/work/">
+          全部作品<span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+      <div class="folder-sheet">
+        {
+          topProjects.length > 0 ? (
+            <div class="work-grid">
+              {topProjects.map((project) => (
+                <ProjectCard project={project} variant="card" />
+              ))}
+            </div>
+          ) : (
+            <p class="meta">[还没有项目，之后会出现在这里]</p>
+          )
+        }
+      </div>
+    </section>
+
+    <section class="folder" aria-labelledby="posts-title">
+      <div class="folder-head">
+        <h2 class="folder-tab" id="posts-title">最新文章</h2>
+        <a class="text-link folder-more" href="/blog/">
+          全部文章<span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+      <div class="folder-sheet">
+        {
+          latestPosts.length > 0 ? (
+            <div>
+              {latestPosts.map((post) => (
+                <PostCard post={post} variant="row" />
+              ))}
+            </div>
+          ) : (
+            <p class="meta">[还没有文章，之后会出现在这里]</p>
+          )
+        }
+      </div>
+    </section>
+
+    <section class="folder" aria-labelledby="about-title">
+      <div class="folder-head">
+        <h2 class="folder-tab" id="about-title">关于我</h2>
+        <a class="text-link folder-more" href="/about/">
+          更多关于我<span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+      <div class="folder-sheet">
+        <div class="about-preview">
+          <div class="about-preview__photo">
+            <Polaroid
+              src={site.photo.src}
+              alt={site.photo.alt}
+              caption={site.photo.caption}
+              sizes="(max-width: 760px) 55vw, 184px"
+            />
+          </div>
+          <div>
+            <p class="about-preview__text">{site.name}，{site.role}，{site.tagline}，现居{site.city}。</p>
+            <p class="about-preview__note">{site.aboutLead}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="folder folder--contact" aria-labelledby="contact-title">
+      <div class="folder-head">
+        <h2 class="folder-tab" id="contact-title">联系方式</h2>
+      </div>
+      <div class="folder-sheet">
+        <div class="contact-list">
+          <div class="contact-item">
+            <span class="contact-item__label">邮箱</span>
+            <a class="text-link contact-item__value" href={`mailto:${site.email}`}>{site.email}</a>
+          </div>
+          <div class="contact-item">
+            <span class="contact-item__label">GitHub</span>
+            <a
+              class="text-link contact-item__value"
+              href={site.github}
+              target="_blank"
+              rel="me noopener noreferrer"
+            >
+              Aimer0810<span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

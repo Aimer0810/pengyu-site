@@ -1,0 +1,15 @@
+---
+import { site } from '../data/site';
+import { formatMonth, getLastUpdatedDate } from '../lib/content';
+
+const updated = formatMonth(await getLastUpdatedDate());
+---
+
+<div class="meta-bar">
+  <div class="meta-bar__group">
+    <span>Astro + Tailwind CSS</span>
+    <span aria-hidden="true">·</span>
+    <span>最后更新 {updated}</span>
+  </div>
+  <a href={`mailto:${site.email}`}>{site.email}</a>
+</div>

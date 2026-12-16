@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { getWorks } from '../../lib/content';
+
+const works = await getWorks();
+---
+
+<BaseLayout title="作品" description="彭雨做过的项目。">
+  <div class="container-page page-shell">
+    <header class="page-head">
+      <h1 class="page-title">作品</h1>
+      <p class="page-count">{works.length} 个项目</p>
+    </header>
+
+    <h2 class="sr-only">全部作品</h2>
+
+    {
+      works.length > 0 ? (
+        <div class="work-grid">
+          {works.map((work, index) => (
+            <ProjectCard project={work} variant="card" priority={index === 0} />
+          ))}
+        </div>
+      ) : (
+        <p class="meta">[还没有项目，之后会出现在这里]</p>
+      )
+    }
+  </div>
+</BaseLayout>

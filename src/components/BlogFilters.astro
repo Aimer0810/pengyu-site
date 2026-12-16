@@ -1,0 +1,52 @@
+---
+import { getBlogTaxonomies } from '../lib/content';
+
+interface Props {
+  activeCategory?: string;
+  activeTag?: string;
+}
+
+const { activeCategory, activeTag } = Astro.props;
+const { categories, tags } = await getBlogTaxonomies();
+---
+
+<aside class="blog-aside" aria-label="文章索引">
+  <section class="index-card" aria-labelledby="index-categories">
+    <h2 class="index-card__title" id="index-categories">分类</h2>
+    <ul class="index-list">
+      {
+        categories.map((category) => (
+          <li>
+            <a
+              href={category.href}
+              aria-current={activeCategory === category.name ? 'page' : undefined}
+            >
+              {category.name} <span class="index-list__count">{category.count}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="index-card" aria-labelledby="index-tags">
+    <h2 class="index-card__title" id="index-tags">标签</h2>
+    <ul class="index-list">
+      {
+        tags.map((tag) => (
+          <li>
+            <a href={tag.href} aria-current={activeTag === tag.name ? 'page' : undefined}>
+              {tag.name} <span class="index-list__count">{tag.count}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="index-card__foot flex flex-wrap gap-x-4 gap-y-2">
+      <a class="text-link" href="/blog/archive/">
+        按年份浏览<span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="text-link" href="/rss.xml">RSS</a>
+    </div>
+  </section>
+</aside>

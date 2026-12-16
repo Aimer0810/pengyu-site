@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+.npm-cache/
+.edge-profile*/
+shots/
+scripts/.fonts/
+lighthouse-reports/
+.env
+.DS_Store
+Thumbs.db

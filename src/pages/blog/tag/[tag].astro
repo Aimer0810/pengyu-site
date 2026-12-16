@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import BlogFilters from '../../../components/BlogFilters.astro';
+import PostCard from '../../../components/PostCard.astro';
+import { getPublishedPosts, toTaxonomySlug, type BlogEntry } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const tags = [...new Set(posts.flatMap((post) => post.data.tags))];
+  return tags.map((tag) => ({
+    params: { tag: toTaxonomySlug(tag) },
+    props: {
+      tag,
+      posts: posts.filter((post) => post.data.tags.includes(tag)),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props as { tag: string; posts: BlogEntry[] };
+---
+
+<BaseLayout title={`标签：${tag}`} description={`彭雨的文章，标签：${tag}。`}>
+  <div class="container-page page-shell">
+    <a class="text-link page-back" href="/blog/">← 全部文章</a>
+    <header class="page-head">
+      <div>
+        <p class="page-kicker">标签</p>
+        <h1 class="page-title">{tag}</h1>
+      </div>
+      <p class="page-count">{posts.length} 篇文章</p>
+    </header>
+
+    <div class="blog-layout">
+      <div class="blog-main">
+        <h2 class="sr-only">标签 {tag} 下的文章</h2>
+        {posts.map((post) => <PostCard post={post} variant="card" />)}
+      </div>
+      <BlogFilters activeTag={tag} />
+    </div>
+  </div>
+</BaseLayout>

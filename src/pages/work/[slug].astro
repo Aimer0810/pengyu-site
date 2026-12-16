@@ -1,0 +1,111 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, getWorks, type WorkEntry } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const works = await getWorks();
+  return works.map((work) => ({
+    params: { slug: work.id },
+    props: { work },
+  }));
+}
+
+const { work } = Astro.props as { work: WorkEntry };
+const { Content } = await render(work);
+const { title, summary, date, status, tags, role, background, outcome, link, gallery, cover, coverAlt } =
+  work.data;
+const coverImageAlt = coverAlt ?? `${title}的项目截图`;
+---
+
+<BaseLayout title={title} description={summary} type="article">
+  <div class="container-page page-shell">
+    <a class="text-link page-back" href="/work/">
+      ← 全部作品
+    </a>
+
+    <article class="work-sheet paper-sheet">
+      <header class="article-header">
+        <div class="article-meta">
+          <span>{status}</span>
+          <span aria-hidden="true">·</span>
+          <time datetime={date.toISOString()}>{formatDate(date)}</time>
+          {tags.length > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{tags.map((tag) => `# ${tag}`).join('  ')}</span>
+            </>
+          )}
+        </div>
+        <h1 class="article-title">{title}</h1>
+        <p class="article-summary">{summary}</p>
+      </header>
+
+      <Image
+        src={cover}
+        alt={coverImageAlt}
+        widths={[600, 900, 1200]}
+        sizes="(max-width: 960px) 92vw, 900px"
+        format="webp"
+        quality={82}
+        priority
+        loading="eager"
+        class="work-cover"
+      />
+
+      <div class="work-facts">
+        <section>
+          <h2 class="work-fact__label">背景</h2>
+          <p class="work-fact__text">{background}</p>
+        </section>
+        <section>
+          <h2 class="work-fact__label">我的角色</h2>
+          <p class="work-fact__text">{role}</p>
+        </section>
+        <section>
+          <h2 class="work-fact__label">成果</h2>
+          <p class="work-fact__text">{outcome}</p>
+        </section>
+      </div>
+
+      {
+        gallery.length > 0 && (
+          <section class="work-section" aria-labelledby="work-gallery-title">
+            <h2 class="work-section__title" id="work-gallery-title">截图</h2>
+            <div class="work-gallery">
+              {gallery.map((item) => (
+                <figure class="work-gallery__item">
+                  <Image
+                    src={item.src}
+                    alt={item.alt}
+                    widths={[480, 720, 960]}
+                    sizes="(max-width: 760px) 92vw, 420px"
+                    format="webp"
+                    quality={82}
+                  />
+                </figure>
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      {work.body?.trim() && (
+        <div class="prose work-section">
+          <Content />
+        </div>
+      )}
+
+      {
+        link && (
+          <div class="work-link">
+            <a class="text-link" href={link} target="_blank" rel="noopener noreferrer">
+              访问项目<span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        )
+      }
+    </article>
+  </div>
+</BaseLayout>

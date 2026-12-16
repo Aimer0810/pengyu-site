@@ -1,0 +1,51 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate, readingTime } from '../lib/content';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+  variant?: 'desk' | 'card' | 'row';
+}
+
+const { post, variant = 'card' } = Astro.props;
+const { title, summary, date, category, tags } = post.data;
+const minutes = readingTime(post.body);
+const href = `/blog/${post.id}/`;
+const formattedDate = formatDate(date);
+---
+
+{
+  variant === 'desk' ? (
+    <a class="post-card post-card--desk paper-card block" href={href}>
+      <p class="meta">文章 · {formattedDate}</p>
+      <h3 class="post-card__title mt-2 text-[19px]">{title}</h3>
+      <p class="post-card__summary mt-1.5 text-[13.5px]">{summary}</p>
+    </a>
+  ) : variant === 'row' ? (
+    <a class="post-row" href={href}>
+      <p class="post-card__meta meta flex flex-wrap items-center gap-x-3 gap-y-1">
+        <time datetime={date.toISOString()}>{formattedDate}</time>
+        <span aria-hidden="true">·</span>
+        <span>{category}</span>
+        <span aria-hidden="true">·</span>
+        <span>{minutes} 分钟</span>
+      </p>
+      <h3 class="post-row__title mt-2 text-[22px] sm:text-[26px]">{title}</h3>
+      <p class="post-row__summary mt-2 text-[15px]">{summary}</p>
+      <span class="post-row__arrow" aria-hidden="true">→</span>
+    </a>
+  ) : (
+    <a class="post-card post-card--card paper-card lift-card block" href={href}>
+      <p class="post-card__meta meta flex flex-wrap items-center gap-x-3 gap-y-1">
+        <time datetime={date.toISOString()}>{formattedDate}</time>
+        <span aria-hidden="true">·</span>
+        <span>{category}</span>
+        <span aria-hidden="true">·</span>
+        <span>{minutes} 分钟</span>
+      </p>
+      <h3 class="post-card__title mt-2.5 text-[22px] sm:text-[26px]">{title}</h3>
+      <p class="post-card__summary mt-2.5 text-[15px]">{summary}</p>
+      {tags.length > 0 && <p class="post-card__tags meta mt-4">{tags.map((tag) => `# ${tag}`).join('  ')}</p>}
+    </a>
+  )
+}

@@ -1,0 +1,36 @@
+---
+import ThemeToggle from './ThemeToggle';
+import { site } from '../data/site';
+
+const pathname = Astro.url.pathname;
+
+const links = [
+  { href: '/work/', label: '作品' },
+  { href: '/blog/', label: '文章' },
+  { href: '/about/', label: '关于' },
+];
+
+const isActive = (href: string) => pathname === href || pathname.startsWith(href);
+---
+
+<header class="site-header">
+  <div class="container-page site-nav">
+    <a class="brand-link" href="/">{site.name}</a>
+    <div class="nav-right">
+      <nav class="nav-links" aria-label="主导航">
+        {
+          links.map((link) => (
+            <a
+              class="nav-link"
+              href={link.href}
+              aria-current={isActive(link.href) ? 'page' : undefined}
+            >
+              {link.label}
+            </a>
+          ))
+        }
+      </nav>
+      <ThemeToggle client:load />
+    </div>
+  </div>
+</header>
