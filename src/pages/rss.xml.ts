@@ -3,6 +3,8 @@ import type { APIContext } from 'astro';
 import { site } from '../data/site';
 import { getPublishedPosts } from '../lib/content';
 
+export const prerender = true;
+
 export async function GET(context: APIContext) {
   const posts = await getPublishedPosts();
 

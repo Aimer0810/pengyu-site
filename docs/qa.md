@@ -1,7 +1,7 @@
 # QA 记录
 
-日期：2026-12-16  
-环境：Windows，Node 24.16.0，Astro 7.5.2，Tailwind CSS 4.3.5，`astro preview` + 本机 Chrome（headless）。
+日期：2026-12-17  
+环境：Windows，Node 24.16.0，Astro 7.5.2，Tailwind CSS 4.3.5；`npm run build && npm start`（Astro Node adapter，公开页面预渲染 + 后台 SSR）+ 本机 Chrome / Edge（headless）。
 
 ## Lighthouse
 
@@ -9,23 +9,24 @@
 
 | 页面 | 模式 | P | A | BP | SEO | LCP | CLS | 传输 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 首页 | 移动端 | 100 | 100 | 100 | 100 | 0.8s | 0 | 233 KB |
-| 首页 | 桌面端 | 100 | 100 | 100 | 100 | 0.2s | 0 | 233 KB |
-| 文章页 | 移动端 | 100 | 100 | 100 | 100 | 0.8s | 0 | 174 KB |
-| 关于页 | 移动端 | 100 | 100 | 100 | 100 | 1.7s | 0 | 228 KB |
-| 作品页 | 移动端 | 100 | 100 | 100 | 100 | 0.9s | 0 | 175 KB |
-| 文章列表 | 移动端 | 100 | 100 | 100 | 100 | 0.8s | 0 | 173 KB |
+| 首页 | 移动端 | 100 | 100 | 100 | 100 | 1.1s | 0 | 297 KB |
+| 首页 | 桌面端 | 100 | 100 | 100 | 100 | 0.3s | 0 | 297 KB |
+| 文章页 | 移动端 | 100 | 100 | 100 | 100 | 0.9s | 0 | 265 KB |
+| 关于页 | 移动端 | 100 | 100 | 100 | 100 | 1.9s | 0 | 285 KB |
+| 作品页 | 移动端 | 100 | 100 | 100 | 100 | 1.0s | 0 | 269 KB |
+| 文章列表 | 移动端 | 100 | 100 | 100 | 100 | 0.9s | 0 | 265 KB |
 
-这一轮视觉强化后的复测日期是 2026-12-16，六次审计仍是四项 100；动画/光晕/胶带/深蓝联系卡都没有让 LCP 或 CLS 变差。
+这是 2026-12-17 改用 Astro Node 服务端、加入本地后台后的复测；公开页面仍然全部预渲染，六次审计仍是四项 100。传输比之前大是因为字体子集要覆盖后台界面新增的汉字：Noto Sans SC 子集从约 115 KB 涨到约 156 KB，页面传输从约 233 KB 涨到约 297 KB，性能分和 LCP/CLS 没有回退。
 
-文章页第一次审计是 Accessibility 95：Shiki 的 `github-dark` 主题里代码注释 `#6A737D` 落在 `#24292E` 上，对比度只有 3.04。没有手动改单条颜色，改为 `github-dark-high-contrast`（注释 `#BDC4CC` / 背景 `#0A0C10`），复测 100。
+2026-12-16 的视觉强化复测同样六次四项 100。文章页第一次审计是 Accessibility 95：Shiki 的 `github-dark` 主题里代码注释 `#6A737D` 落在 `#24292E` 上，对比度只有 3.04。没有手动改单条颜色，改为 `github-dark-high-contrast`（注释 `#BDC4CC` / 背景 `#0A0C10`），复测 100。
 
 ## 构建与静态检查
 
-- `npm run build`：16 个页面，静态输出到 `dist/`。
-- `npm run check`：34 个文件，0 error / 0 warning / 0 hint。
-- `node scripts/check-build.mjs`：16 个页面、160 条内部链接、14 张图片，全部通过；没有坏链、缺失锚点、空 alt 或缺失核心 meta。
-- RSS 的 3 条 entry、sitemap 的 15 个 URL（不含 404）和 `robots.txt` 都核对过；中文分类/标签 URL 正常编码为 `%E5...`，预览服务器能返回 200。
+- `npm run build`：公开页面 15 个 HTML 预渲染到 `dist/client/`；后台 `/admin/`、API 和 404 走 `dist/server/` 的 Astro Node 服务。构建命令不再有旧的 `scripts/serve.mjs` 静态服务器。
+- `npm run check`：53 个文件，0 error / 0 warning / 0 hint。
+- `node scripts/check-build.mjs`（只检查 `dist/client/` 的公开 HTML）：15 个页面、153 条内部链接、14 张图片，全部通过；没有坏链、缺失锚点、空 alt 或缺失核心 meta。
+- RSS 的 3 条 entry、sitemap 的 15 个 URL（不含 404、不含后台）和 `robots.txt` 都核对过；中文分类/标签 URL 正常编码为 `%E5...`，Node 服务能返回 200。
+- `robots.txt` 包含 `Disallow: /admin/` 和 `Disallow: /api/admin/`；`/admin/` 响应带 `X-Robots-Tag: noindex, nofollow` 和 `Cache-Control: no-store`；未登录请求 `/api/admin/articles/` 返回 401。sitemap 中没有 `/admin`。
 
 ## 交互检查
 
@@ -67,6 +68,16 @@ UI/UX 改动还包括：主题按钮 44×44、导航/品牌/文字链接扩大�
 - 顶部 `scroll-progress` 纯 CSS 滚动时间线，无 JS；不支持的环境不显示；`prefers-reduced-motion` 下隐藏。
 - 这些动效只用了 `transform` / `opacity` / `clip-path` 和少量 CSS 过渡；没有新增 Preact island、框架或第三方脚本，仍只有 ThemeToggle 与 StickyNote 两个交互岛。Lighthouse 复测见上表，性能与 CLS 没有回退。
 
+## 后台（本地文件模式）验证
+
+- **登录与会话**：`/api/admin/session/` 未登录返回 `authenticated:false`；错误密码返回 401；正确账号写入 HttpOnly `admin_session` cookie 后会话为已登录；带 `Origin: https://evil.example` 的登录请求返回 403。除登录、会话检查和退出外，后台 API 未登录一律 401。`.env` 中的密码只存在本地，不进仓库。
+- **文章 CRUD**：通过 API 新建 `admin-api-test`，检查写入的 `.md` frontmatter 和正文；更新标题/摘要/标签/日期/正文后读取并核对；删除后文件消失。另在 `npm run dev` 下新建公开文章，前台 `/blog/<slug>/` 约 2 秒内变成 200，删除后变回 404；确认本地文件模式能驱动内容集合热更新。
+- **作品与图片**：生成 600×375 测试 WebP 上传，返回 `./_images/...webp` 且媒体接口返回 `image/webp`；用它创建作品，检查 frontmatter 的 `cover`、`coverAlt`、`gallery` 等字段；删除作品并清理测试图。上传、保存、读取路径都走同一份 `src/content/<kind>/_images/` 相对路径规则。
+- **个人资料**：通过 API 修改 `aboutLead` 后读回，再恢复原文件；上传 800×600 JPEG 作为个人照片，确认服务端输出 900×900 WebP，再恢复原图。页面公开信息读取新 `site.json` 正常。
+- **构建后浏览器 E2E**（`node scripts/admin-qa.mjs`，Edge headless + 全新 profile）：`/admin/` 登录页 → 用表单登录 → 看到文章列表 → 打开占位文章编辑器 → 新建 `admin-ui-test` 并确认它出现在列表 → 通过界面删除并确认文件消失 → 切到作品、个人资料 → 点击保存并看到“个人资料已保存”。截图已整理为 `docs/screenshots/admin-login.png`、`admin-articles.png`、`admin-article-editor.png`、`admin-works.png`、`admin-profile.png`、`admin-profile-mobile.png`，覆盖 1440 宽和 390 宽视图。
+- **开发模式说明**：`npm run dev` 下 Astro 会在保存后热重载，后台页面可能自动刷新一次（登录态和 hash 分栏会保留）；`npm run build && npm start` 没有这个行为。构建后的本地后台修改不会自动重建预渲染公开页，需要重新构建。
+- **已知边界**：线上 GitHub 存储模式、Altare 部署、定时保存冲突和多人编辑还没做；MDX 仍要手写。图片上传后若没有保存内容，可能留下孤立图片文件，目前没有清理器。
+
 ## 内容集合验证
 
 临时加过一篇 MDX 文章（`verify-mdx.mdx`，日期 2026-12-15），构建后确认：
@@ -81,12 +92,13 @@ UI/UX 改动还包括：主题按钮 44×44、导航/品牌/文字链接扩大�
 ## 优化记录
 
 - 图片：全部走 `astro:assets`，WebP，带 `srcset`/`sizes`；首屏图 `priority` + eager，其余 lazy。
-- 字体：完整 Fontsource 方案首屏传输 1,237 KB、LCP 5.1s、Lighthouse Performance 81。改为 `scripts/subset-fonts.mjs` 按用字生成子集后，CSS 276 KB → 40 KB，字体三件套共约 200 KB，首屏 233 KB，LCP 0.8s；Noto Sans SC 子集预加载。`prefers-reduced-motion`、字体 fallback、主题初始化和深色对比度都单独看过。
-- JS：只有 ThemeToggle（所有页面）和 StickyNote（首页）两个 Preact islands，加一段避免主题闪白的内联初始化脚本；没有分析、评论、搜索等第三方脚本。
+- 字体：完整 Fontsource 方案首屏传输 1,237 KB、LCP 5.1s、Lighthouse Performance 81。改为 `scripts/subset-fonts.mjs` 按用字生成子集后，CSS 276 KB → 40 KB；加入后台界面用字后，字体三件套共约 209 KB（Noto 156 KB / 马善政 20 KB / JetBrains Mono 33 KB），首页 297 KB，LCP 1.1s；Noto Sans SC 子集预加载。`prefers-reduced-motion`、字体 fallback、主题初始化和深色对比度都单独看过。
+- JS：公开页面只有 ThemeToggle（所有页面）和 StickyNote（首页）两个 Preact islands，加一段避免主题闪白的内联初始化脚本；没有分析、评论、搜索等第三方脚本。后台 `/admin/` 的 Preact、`marked`、`DOMPurify` 只打进后台路由，不进入公开页面。
 
 ## 还没做
 
-- **没有实际部署**：没有 Vercel / Netlify / Cloudflare 账号和域名，`SITE_URL` 还是 `https://example.com`。README 里写好了三家的配置方法。
+- **没有实际部署**：`SITE_URL` 还是 `https://example.com`。本地后台已可用，但线上必须先补 GitHub 存储模式；目前没有 Altare 应用和公网地址。依赖 `@astrojs/node` 后，之前给 Vercel / Netlify / Cloudflare Pages 写的纯静态部署说明不再适用，README 已改成下一阶段的部署路线。
 - 照片、2 个项目、3 篇文章、经历、工具、分类/标签名、便签后两条仍是占位或示例内容，等待真实材料替换。
 - 目前所有页面共用一张 OG 图；没有按文章/项目各生成一张。
-- 没有搜索、评论、留言、AI 助手、番剧、后端，也没有安装额外依赖去做这些。
+- 没有搜索、评论、留言、AI 助手、番剧；本地后台只支持文章/作品/个人资料，不含导航、每页 SEO、多人权限和评论管理。
+- 线上模式（GitHub Contents API 读写 + 提交 commit）、部署后自动重建、图片清理器还没做。

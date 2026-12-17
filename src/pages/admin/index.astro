@@ -1,0 +1,29 @@
+---
+export const prerender = false;
+
+import AdminApp from '../../admin/AdminApp';
+import '../../styles/fonts.css';
+import '../../styles/admin.css';
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light" />
+    <title>内容后台 · 彭雨</title>
+  </head>
+  <body class="admin-body">
+    <AdminApp client:only="preact" />
+    <noscript>
+      <main class="login-shell">
+        <section class="login-card">
+          <h1>需要开启 JavaScript</h1>
+          <p class="login-lead">内容后台需要 JavaScript 才能登录和编辑内容。</p>
+        </section>
+      </main>
+    </noscript>
+  </body>
+</html>

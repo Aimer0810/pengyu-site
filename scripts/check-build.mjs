@@ -1,11 +1,12 @@
-// Sanity checks for the generated static site in dist/.
+// Sanity checks for the prerendered public pages in dist/client/.
+// Admin and API routes are server-rendered, so they are intentionally not in this HTML list.
 // Usage: node scripts/check-build.mjs (after `npm run build`)
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const dist = path.join(root, 'dist');
+const dist = path.join(root, 'dist', 'client');
 
 async function walk(directory) {
   const entries = await readdir(directory, { withFileTypes: true });

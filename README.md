@@ -2,23 +2,24 @@
 
 用 Astro 7 + Tailwind CSS 4 从零搭的个人站，设计方向是「工作台」：方格纸上摆着项目卡片、文章卡片、拍立得和手写便签。
 
-没有套用现成博客主题，也没有做留言、AI 助手、番剧、后端这些功能。作品和文章用 Markdown / MDX 管理，首页和列表从内容集合自动读取。
+没有套用现成博客主题。作品和文章用 Markdown / MDX 管理，首页和列表从内容集合自动读取；另外加了一个本地可运行的内容后台，用来改文章、作品和个人资料。公开页面预渲染成静态 HTML，后台和 API 由同一个 Astro Node 服务端渲染。
 
 ![首页浅色](docs/screenshots/home-light.png)
 
 ![首页深色](docs/screenshots/home-dark.png)
 
-更多截图在 [`docs/screenshots/`](docs/screenshots/)：移动端、深色移动端、作品页、文章列表、文章页、关于页、404，以及 375 / 768 / 1024 宽度的响应式检查截图。
+更多截图在 [`docs/screenshots/`](docs/screenshots/)：移动端、深色移动端、作品页、文章列表、文章页、关于页、404，以及 375 / 768 / 1024 宽度的响应式检查截图。内容后台的截图是 `admin-login.png`、`admin-articles.png`、`admin-article-editor.png`、`admin-works.png`、`admin-profile.png`、`admin-profile-mobile.png`。
 
 ## 当前状态
 
 - 已完成：首页、`/work`、`/work/[slug]`、`/blog`、`/blog/[slug]`、分类/标签/归档、`/about`、404、RSS、sitemap、robots、默认 OG 图、暗色模式、移动端适配、字体子集化。
+- 2026-12-17：新增本地内容后台 `/admin/`：登录、文章/作品增删改、图片上传、个人资料编辑；公开页面改为预渲染，后台/API 走 Astro Node SSR。已用构建后的 Node 服务器做过浏览器端 E2E。
 - 已用真实信息：名字「彭雨」、职业「毕业生」、一句话简介「一个程序员」、城市「岳阳」、邮箱 `1318343031@qq.com`、GitHub `Aimer0810`。
 - 仍为 `[占位]`：照片、2 个项目、3 篇文章、经历、工具；分类/标签/便签里的示例文案也需要替换。具体位置见下方「占位与替换」。
-- Lighthouse 本地实测（Chrome，2026-12-16）：首页移动端 100 / 100 / 100 / 100，首页桌面端 100 / 100 / 100 / 100；文章页、关于页、作品页、文章列表的移动端同样都是四项 100。文章页最初因代码注释对比度只有 95，换用高对比代码主题后恢复 100。完整记录见 [`docs/qa.md`](docs/qa.md)。
+- Lighthouse 本地实测（Chrome，2026-12-17，构建后的 Node 服务）：首页移动端 100 / 100 / 100 / 100，首页桌面端 100 / 100 / 100 / 100；文章页、关于页、作品页、文章列表的移动端同样都是四项 100。首页传输约 297 KB、LCP 1.1s。文章页最初因代码注释对比度只有 95，换用高对比代码主题后恢复 100。完整记录见 [`docs/qa.md`](docs/qa.md)。
 - 2026-12-16 做了一轮 UI/UX 打磨：触控目标、交互过渡、标题排版、1024 宽下的卡片遮挡修复、页脚回到顶部；详见下方「UI/UX 优化记录」。Lighthouse 复测仍然全 100。
 - 同日又做了一轮视觉强化：和纸胶带、台灯光晕、蓝色定位点、深蓝联系卡，以及标题升起、荧光笔绘制、便签轻摆和切换、卡片悬停放大、文章箭头滑入、CSS 滚动进度条；详见下方「视觉强化（本轮）」。没有新增运行时依赖。
-- **尚未部署**：没拿到部署账号、域名，也没有配置 `SITE_URL`。静态构建已就绪，部署步骤见下方。
+- **尚未部署**：`SITE_URL` 仍是 `https://example.com`。当前后台只有本地文件模式，GitHub 线上模式与 Altare 部署留到下一阶段，见「部署（下一阶段）」。
 
 ## 快速开始
 
@@ -26,27 +27,48 @@
 
 ```sh
 npm install
-npm run dev       # 本地开发
-npm run build     # 构建到 dist/
+npm run dev       # 本地开发：公开页面 + 后台
+npm run build     # 构建：公开页面预渲染到 dist/client，服务端到 dist/server
 npm run preview   # 预览构建结果
-npm start         # 生产静态服务器：npm run build 之后用，读 PORT，默认 4321
+npm start         # 启动构建后的 Node 服务；读 PORT，默认 4321
 npm run check     # astro check，当前 0 error / 0 warning / 0 hint
+npm run fonts     # 增加很多新中文字后重新生成字体子集
 ```
+
+## 本地内容后台
+
+地址：`http://localhost:4321/admin/`。登录用的账号和密码在项目根目录 `.env` 里，变量是 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD`；`ADMIN_SESSION_SECRET` 用来签名登录 cookie。第一次用可以从 `.env.example` 复制一份 `.env`，把这三个值换成自己的。`.env` 已在 gitignore 里，不要提交。
+
+后台能做什么：
+
+- **文章**：新建、编辑、删除；标题、摘要、日期、分类、标签、封面、推荐、草稿、正文。
+- **作品**：新建、编辑、删除；标题、摘要、日期、标签、封面、状态、角色、背景、成果、链接、截图、补充正文。
+- **个人资料**：名字、简介、照片、首页介绍、便签、经历、工具、联系方式；写回 `src/data/site.json` 和 `src/assets/profile-photo.webp`。
+- **图片上传**：在表单里选图后由 sharp 转成 WebP；内容图最大 2000px，个人照片裁成 900×900。
+
+本地文件模式（`ADMIN_STORE=local`）直接读写仓库文件：
+
+- `npm run dev`：保存后公开页面会跟着热更新；Astro 开发服务器也可能把后台页面整体刷新一次，这是正常的。
+- `npm run build && npm start`：后台不会自动重建已经预渲染的公开页面，修改要重新 build 才能在公开页看到。构建后的后台流程和生产一致，适合验收。
+
+后台路由不在 sitemap 里，页面带 noindex，`robots.txt` 禁止抓取 `/admin/` 和 `/api/admin/`。所有后台 API 都在中间件里校验登录状态（登录、会话检查、退出除外），写操作还会校验 Origin；登录有简单的失败次数限制。
+
+线上模式（`ADMIN_STORE=github`）还没实现，现在的本地后台不要直接暴露到公网。`/admin/` 的界面用独立的异步组件加载，JS/CSS 不会进入公开页面。
 
 ## 占位与替换
 
 ### 站点信息
 
-编辑 [`src/data/site.ts`](src/data/site.ts)：
+站点与个人信息保存在 [`src/data/site.json`](src/data/site.json)，平时从后台「个人资料」里改，不需要手改：
 
 - `name` / `role` / `tagline` / `city` / `email` / `github` 已经填了真实信息。
-- `photo` 目前指向 `src/assets/photo-placeholder.png`，替换成真实照片后同步改 `alt` 和文件；`caption: '这是我'` 是第 2 节规格里的手写说明。
+- `photo.alt` / `photo.caption` 也会在后台改；图片文件固定是 `src/assets/profile-photo.webp`，由后台上传、自动裁成 900×900。旧占位源图 `src/assets/photo-placeholder.png` 只用来生成初始文件。
 - `stickyNotes` 是便签轮换的三句话，第一条「站点施工中，欢迎提前围观~」来自设计要求，后两条是示例文案。
 - `experiences`、`tools` 仍是 `[时间占位]`、`[经历占位]`、`[工具占位]`。
 
 ### 作品
 
-在 [`src/content/work/`](src/content/work/) 下放 `.md` 或 `.mdx`，当前有两个占位项目：
+在 [`src/content/work/`](src/content/work/) 下放 `.md` 或 `.mdx`，当前有两个占位项目。后台「作品」页会读写这里的 `.md`；`.mdx` 仍手动维护：
 
 - `placeholder-project-1.md`：最新项目，会出现在首页右侧拼贴的项目卡片里。
 - `placeholder-project-2.md`：第二个精选项目。
@@ -71,7 +93,7 @@ frontmatter 字段：
 
 ### 文章
 
-在 [`src/content/blog/`](src/content/blog/) 下放 `.md` 或 `.mdx`，当前有三个占位文章。
+在 [`src/content/blog/`](src/content/blog/) 下放 `.md` 或 `.mdx`，当前有三个占位文章。后台「文章」页会读写这里的 `.md`；`.mdx` 仍手动维护。
 
 | 字段 | 说明 |
 | --- | --- |
@@ -97,8 +119,8 @@ npm run fonts
 
 脚本是 [`scripts/subset-fonts.mjs`](scripts/subset-fonts.mjs)，会从 jsDelivr 拉取 Google Fonts 源文件缓存到 `scripts/.fonts/`（已 gitignore），生成：
 
-- `src/assets/fonts/noto-sans-sc.woff2`（约 115 KB）
-- `src/assets/fonts/ma-shan-zheng.woff2`（约 52 KB）
+- `src/assets/fonts/noto-sans-sc.woff2`（约 156 KB）
+- `src/assets/fonts/ma-shan-zheng.woff2`（约 20 KB）
 - `src/assets/fonts/jetbrains-mono.woff2`（约 33 KB）
 - `src/styles/fonts.css`
 
@@ -106,7 +128,7 @@ npm run fonts
 
 ### 图片与 OG
 
-- 照片占位：`src/assets/photo-placeholder.png`，由 [`scripts/generate-assets.py`](scripts/generate-assets.py) 生成。
+- 个人照片：`src/assets/profile-photo.webp`，平时在后台「个人资料」里更换；初始文件来自 `src/assets/photo-placeholder.png`（由 [`scripts/generate-assets.py`](scripts/generate-assets.py) 生成的占位源图）。
 - 默认 OG 图：`public/og-default.png`，1200×630，由 [`scripts/make-og.py`](scripts/make-og.py) 从首页截图裁切而来。改完首屏后重新跑截图和 `make-og.py` 即可；也可以直接换一张自己的图。
 - 所有页面共用同一张 OG 图；标题、描述、canonical 是按页面生成的。
 
@@ -123,15 +145,17 @@ npm run fonts
 | `/blog/tag/[tag]/` | 标签文章列表 |
 | `/blog/archive/` | 按年份归档 |
 | `/about/` | 经历、工具、联系方式 |
-| `/rss.xml`、`/sitemap-index.xml`、`/robots.txt`、`/404.html` | 附加项 |
+| `/admin/` | 本地内容后台：登录后管理文章、作品和个人资料 |
+| `/api/admin/*` | 后台 API：登录、内容读写、图片上传与读取；除登录/会话/退出外都要登录 |
+| `/rss.xml`、`/sitemap-index.xml`、`/robots.txt`、未知路径 404 | 附加项 |
 
 ## 设计说明与自定细节
 
 - **首屏**：严格按第 2 节做——`#EEF2F6` 底 + 40px 方格线、`#14213D` 文字、`#FFD60A` 荧光笔、`#FFE66D` 便签、`#D9E2EC` 图片占位；左列约 660px，右列拼贴深 660px；四件物品的旋转角是 -3° / +2° / +4° / -4°；卡片 2px 边 + `6px 6px 0` 硬阴影；卡片内容从 `work` / `blog` 集合读取最新项。
 - **首屏底部信息条**：第 2 节要求首屏有一行「技术栈 / 最后更新 / 邮箱」。它和页脚共用 [`MetaBar.astro`](src/components/MetaBar.astro)，所以长页面滚到底也有一份；首屏那份负责满足 1440×900 的规格。页脚在它下面又加了一行版权和「回到顶部」，长文章读完后不用再一路往上滚。
 - **首屏之后的语言**：没有切回普通博客版式，而是用「文件夹页签 + 白色纸页 + 硬阴影」继续桌面/纸张的比喻。作品页和文章页也沿用硬边框纸面和方格底，列表/详情保持同一套视觉逻辑。
-- **多看几眼**：首页项目/文章卡片和列表页的标签、分类、归档是我在规格之外补的，因为规格明确要求文章列表有标签、分类，参考站也有归档。没有加搜索、评论、留言、AI 助手、番剧和后端。
-- **便签**：可点击轮换，三条文案在 `site.ts`。实现了 `aria-live`，200ms 内可感知变化；`prefers-reduced-motion` 下不播卡片落下动画。
+- **多看几眼**：首页项目/文章卡片和列表页的标签、分类、归档是我在规格之外补的，因为规格明确要求文章列表有标签、分类，参考站也有归档。没有加搜索、评论、留言、AI 助手或番剧；内容后台是后来单独加的，公开页面没有因此多出交互岛。
+- **便签**：可点击轮换，三条文案在后台「个人资料」/ `src/data/site.json`。实现了 `aria-live`，200ms 内可感知变化；`prefers-reduced-motion` 下不播卡片落下动画。
 - **暗色模式**：优先读 `localStorage`，没存过时跟随系统；首屏内联脚本在绘制前设置 `data-theme`，避免闪白。深色底是 `#0F1726` 方格，便签和拍立得保持亮色，卡片变深底浅边。主题切换和便签轮换是两个 Preact islands；其余交互（卡片落下、悬停抬起回正、链接下划线变黄）全是 CSS。除这两个交互外没有额外 JS。
 - **可访问性**：跳转到主内容链接、`aria-current`、真实按钮、alt、焦点样式、语义标题、`prefers-reduced-motion`。Sticky note 最初的 `aria-label` 和提示文字对不上导致无障碍扣分，已经去掉多余 `aria-label`；提示文字对比度也调高了。
 - **无障碍深色**：深色下荧光笔改成只留在字底下方的细条，避免白字压在黄底上；正文、meta、按钮、卡片边框都逐项看过。
@@ -163,41 +187,33 @@ npm run fonts
 ## 性能与 SEO
 
 - 图片全部走 `astro:assets` 的 `<Image>`，输出 WebP，带 `srcset`/`sizes`；首屏项目图和作品详情封面用了 `priority` / `fetchpriority=high` / eager，其余懒加载。
-- 字体整包（三套字体、全部字重与 Unicode 分片）约 12 MB，按当前站点用字的子集只有 3 个文件、共约 200 KB；Noto Sans SC 保留为可变字体并预加载；CSS 从含 Fontsource 的 276 KB 降到约 40 KB，页面总传输从 1,237 KB 降到约 233 KB。
-- 首页移动端 LCP 约 0.8s，CLS 0，TBT 0；LCP 是首屏项目图/eager 资源。
-- 零第三方脚本、零统计、零评论系统。`/rss.xml`、`/sitemap-index.xml`、`/robots.txt` 和每页 canonical / OG / Twitter 卡片都已配好。
+- 字体整包（三套字体、全部字重与 Unicode 分片）约 12 MB，按当前用字（连同后台界面）的子集只有 3 个文件、共约 209 KB；Noto Sans SC 保留为可变字体并预加载；页面总传输从 1,237 KB 降到约 297 KB（后台不计入公开页面）。后台界面新增的字形让子集比之前大了一些。
+- 首页移动端 LCP 约 1.1s，CLS 0，TBT 0；LCP 是首屏项目图/eager 资源。Lighthouse 六次审计仍都是四项 100。
+- 公开页面是预渲染的静态 HTML，零第三方脚本、零统计、零评论系统。后台在 `/admin/` 用 Astro Node SSR + client-only Preact 单独加载，JS/CSS 不会进入公开页面。`/rss.xml`、`/sitemap-index.xml`、`/robots.txt` 和每页 canonical / OG / Twitter 卡片都已配好。
 - Lighthouse 报告生成命令见下方「QA 脚本」；报告输出在 `lighthouse-reports/`（已 gitignore）。
 
-## 部署
+## 部署（下一阶段）
 
-正式站点目标平台是 **Altare App Hosting**。Altare 跑的是进程而不是纯静态文件托管，所以仓库里加了一个不依赖第三方包的静态服务器 [`scripts/serve.mjs`](scripts/serve.mjs)：它用 Node 内置 `http` 服务 `dist/`，监听 `0.0.0.0:$PORT`，处理目录 `index.html`、尾部斜杠 301、真实 404 和缓存头。`npm start` 指向它。
+当前后台是**本地文件模式**，写的是本机 `src/content` 和 `src/data/site.json`，还没有线上持久化能力。因此先不要把它直接放到公网；线上后台要等下一阶段补上 GitHub 存储模式。
 
-### Altare
+下一阶段的路线：
 
-1. 登录 [console.altare.gg](https://console.altare.gg)，New app → 选择 GitHub 仓库 `Aimer0810/pengyu-site`，分支 `main`。如果第一次用，按提示给 Altare 安装 GitHub App 或先粘贴公开仓库地址。
-2. Runtime 选 **Node.js 24**（默认）；Install command `npm ci`；Build command `npm run build`；Start command `npm start`；Health check path 设 `/`；Auto deploy 保持开启。
-3. 第一次部署后拿到 `https://<app-name>.go.altare.global`。在 App 的 Variables 里设 `SITE_URL=https://<app-name>.go.altare.global`，然后重新部署一次，让 canonical、RSS、sitemap 和 OG 用正式地址。
-4. 之后每次 `git push` 到 `main`，Altare 会自动重新构建并上线。手动触发：在仓库目录运行 `altr deploy <app-name>`（先 `altr login` 或设置 `ALTARE_TOKEN`）。
+- **GitHub 存储模式**：用 `ADMIN_STORE=github` 切换，通过 GitHub Contents API 读写仓库；保存时提交到 `main`，Altare 自动重新构建。需要 `GITHUB_TOKEN`（contents 读/写）、`GITHUB_REPO=Aimer0810/pengyu-site`、`GITHUB_BRANCH=main`。
+- **公网后台环境变量**：`ADMIN_USERNAME`、`ADMIN_PASSWORD`、`ADMIN_SESSION_SECRET`（长随机串）、`ADMIN_COOKIE_SECURE=true`、`SITE_URL`。
+- **Altare**：Runtime 选 Node.js 24；Install command `npm ci`；Build command `npm run build`；Start command `npm start`；Health check path `/`。构建产物是 `dist/client` + `dist/server`，由 Astro Node adapter 启动，不再有旧的 `scripts/serve.mjs` 静态服务器。
 
-其他静态平台也仍然可用：
-
-- **Vercel**：导入仓库，Framework 选 Astro，Build Command `npm run build`，Output Directory `dist`，Node 版本设 24；在 Environment Variables 里加 `SITE_URL=https://你的域名`。
-- **Netlify**：Build command `npm run build`，Publish directory `dist`，Node 24；同样加 `SITE_URL`。
-- **Cloudflare Pages**：Framework preset Astro，Build command `npm run build`，Build output directory `dist`，Node 24；环境变量 `SITE_URL`。
-
-`SITE_URL` 只影响 canonical、RSS、sitemap 和 OG 的绝对地址；不设置时默认 `https://example.com`。本地可以复制 `.env.example` 为 `.env` 后修改。
-
-> 我没有实际部署，也没有创建这些平台的账号。部署完成后把域名发我，或者你改完 `SITE_URL` 重新构建即可。
+> 当前并没有部署到 Altare，`SITE_URL` 也还是默认值。GitHub 模式的代码还没写；本地验收通过后再实现、部署，并在 Altare 里设置上面的变量。
 
 ## QA 脚本
 
-这些是本地验证用的辅助脚本，不是运行时依赖；目前写的是 Windows + Edge 路径，换机器时改一下脚本里的浏览器路径即可。运行前先 `npm run preview`（默认 `http://127.0.0.1:4321`）。
+这些是本地验证用的辅助脚本，不是运行时依赖；目前写的是 Windows + Edge 路径，换机器时改一下脚本里的浏览器路径即可。涉及浏览器的脚本运行前先启动 `npm run dev`，或 `npm run build && npm start`，默认 `http://localhost:4321`。
 
 ```sh
 npm run check
 node scripts/shoot.mjs              # 浅色/深色/手机全页截图，另含首页 375/768/1024，输出到 shots/（gitignored）
 node scripts/check-interactions.mjs # 主题、触控目标、点击区、页脚锚点、滚动进度、便签轮换、减少动效等，15 项检查
-node scripts/check-build.mjs        # 检查 dist 里的内部链接、锚点、图片 alt 和核心 meta
+node scripts/check-build.mjs        # 检查 dist/client 里的内部链接、锚点、图片 alt 和核心 meta
+node scripts/admin-qa.mjs           # 后台浏览器 E2E：登录、新建/删除测试文章、保存个人资料；会读取 .env
 python scripts/make-og.py           # 用 shots/home-desktop.png 生成 public/og-default.png
 ```
 
@@ -217,35 +233,32 @@ npx lighthouse http://127.0.0.1:4321/ \
 src/
   assets/
     photo-placeholder.png
+    profile-photo.webp      # 后台「个人资料」上传的照片
     fonts/                  # 子集字体 + licenses/
-  components/
-    Nav.astro
-    Footer.astro
-    MetaBar.astro
-    HeroIntro.astro
-    DeskCollage.astro
-    ProjectCard.astro
-    PostCard.astro
-    Polaroid.astro
-    StickyNote.tsx
-    ThemeToggle.tsx
-    BlogFilters.astro
+  components/               # 公开页面组件
   content/
     work/                   # 项目 Markdown/MDX + _images/
-    blog/                   # 文章 Markdown/MDX
+    blog/                   # 文章 Markdown/MDX + _images/
   content.config.ts         # work / blog schema
-  data/site.ts              # 站点与个人信息
+  data/
+    site.json               # 个人信息（后台写这里）
+    site.ts                 # 公开页面读取 site.json + 照片
   layouts/BaseLayout.astro
   lib/content.ts            # 排序、阅读时间、分类/标签、更新日期
-  pages/                    # 所有路由
+  middleware.ts             # 后台 API 登录校验 / Origin / noindex
+  pages/                    # 公开路由、admin/、api/admin/[...path].ts
+  server/                   # 后台 env / auth / 本地存储 / 图片处理 / 内容校验
+  admin/                    # 后台 Preact SPA（登录、列表、编辑器、个人资料）
   styles/
     global.css
+    admin.css               # 只在 /admin 加载
     fonts.css               # 由 npm run fonts 生成
 scripts/
   subset-fonts.mjs
   generate-assets.py
   make-og.py
-  serve.mjs                  # Altare 生产静态服务器（npm start）
+  start.mjs                 # npm start 的 Astro Node 服务入口
+  admin-qa.mjs
   shoot.mjs
   check-interactions.mjs
   check-build.mjs
