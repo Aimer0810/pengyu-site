@@ -1,6 +1,10 @@
 ---
+import { Image } from 'astro:assets';
 import ThemeToggle from './ThemeToggle';
 import { site } from '../data/site';
+import { getDevPhoto } from '../lib/photo';
+
+const devAvatar = import.meta.env.DEV ? await getDevPhoto(site.photo.src, 80) : null;
 
 const pathname = Astro.url.pathname;
 
@@ -15,7 +19,25 @@ const isActive = (href: string) => pathname === href || pathname.startsWith(href
 
 <header class="site-header">
   <div class="container-page site-nav">
-    <a class="brand-link" href="/">{site.name}</a>
+    <a class="brand-link" href="/">
+      {
+        devAvatar ? (
+          <img class="brand-avatar" src={devAvatar} alt="" width={80} height={80} loading="eager" decoding="async" />
+        ) : (
+          <Image
+            class="brand-avatar"
+            src={site.photo.src}
+            alt=""
+            width={80}
+            height={80}
+            format="webp"
+            quality={82}
+            loading="eager"
+          />
+        )
+      }
+      <span class="brand-name">{site.name}</span>
+    </a>
     <div class="nav-right">
       <nav class="nav-links" aria-label="主导航">
         {

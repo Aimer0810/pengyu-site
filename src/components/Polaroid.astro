@@ -1,11 +1,12 @@
 ---
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { getDevPhoto } from '../lib/photo';
 
 interface Props {
   src: ImageMetadata;
   alt: string;
-  caption: string;
+  caption?: string;
   sizes?: string;
   priority?: boolean;
 }
@@ -13,22 +14,37 @@ interface Props {
 const {
   src,
   alt,
-  caption,
+  caption = '',
   sizes = '(max-width: 960px) 60vw, 220px',
   priority = false,
 } = Astro.props;
+
+const devPhoto = import.meta.env.DEV ? await getDevPhoto(src, 440) : null;
 ---
 
-<figure class="polaroid">
-  <Image
-    src={src}
-    alt={alt}
-    widths={[220, 440, 660]}
-    sizes={sizes}
-    format="webp"
-    quality={82}
-    priority={priority}
-    loading={priority ? 'eager' : 'lazy'}
-  />
-  <figcaption class="polaroid__caption">{caption}</figcaption>
+<figure class={['polaroid', !caption && 'polaroid--bare'].filter(Boolean).join(' ')}>
+  {
+    devPhoto ? (
+      <img
+        src={devPhoto}
+        alt={alt}
+        width={900}
+        height={900}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+    ) : (
+      <Image
+        src={src}
+        alt={alt}
+        widths={[220, 440, 660]}
+        sizes={sizes}
+        format="webp"
+        quality={82}
+        priority={priority}
+        loading={priority ? 'eager' : 'lazy'}
+      />
+    )
+  }
+  {caption && <figcaption class="polaroid__caption">{caption}</figcaption>}
 </figure>

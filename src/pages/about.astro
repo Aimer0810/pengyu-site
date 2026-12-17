@@ -18,7 +18,6 @@ import { site } from '../data/site';
         <Polaroid
           src={site.photo.src}
           alt={site.photo.alt}
-          caption={site.photo.caption}
           sizes="(max-width: 960px) 60vw, 240px"
         />
       </div>
@@ -26,30 +25,6 @@ import { site } from '../data/site';
       <div class="about-sheet paper-sheet">
         <p class="about-lead">{site.name}，{site.role}，{site.tagline}，现居{site.city}。</p>
         <p class="about-text">{site.aboutLead}</p>
-
-        <section class="about-section" aria-labelledby="about-experience">
-          <h2 class="about-section__title" id="about-experience">经历</h2>
-          <ul class="experience-list">
-            {
-              site.experiences.map((experience) => (
-                <li class="experience-item">
-                  <span class="experience-item__period">{experience.period}</span>
-                  <div>
-                    <h3 class="experience-item__title">{experience.title}</h3>
-                    <p class="experience-item__desc">{experience.description}</p>
-                  </div>
-                </li>
-              ))
-            }
-          </ul>
-        </section>
-
-        <section class="about-section" aria-labelledby="about-tools">
-          <h2 class="about-section__title" id="about-tools">工具</h2>
-          <ul class="tool-list">
-            {site.tools.map((tool) => <li>{tool}</li>)}
-          </ul>
-        </section>
 
         <section class="about-section about-section--contact" aria-labelledby="about-contact">
           <h2 class="about-section__title" id="about-contact">联系方式</h2>

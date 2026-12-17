@@ -9,8 +9,7 @@ export type FieldType =
   | 'checkbox'
   | 'image'
   | 'gallery'
-  | 'markdown'
-  | 'slug';
+  | 'markdown';
 
 export interface FieldConfig {
   name: string;
@@ -40,14 +39,6 @@ export const contentConfig: Record<
     newLabel: '新建文章',
     description: '写文章、改摘要、换封面；草稿不会出现在公开页面。',
     fields: [
-      {
-        name: 'slug',
-        label: 'Slug',
-        type: 'slug',
-        required: true,
-        hint: '网址里用的短名，只能小写字母、数字、连字符；创建后不可修改',
-        placeholder: 'my-new-post',
-      },
       { name: 'title', label: '标题', type: 'text', required: true, wide: true },
       { name: 'summary', label: '摘要', type: 'textarea', required: true, wide: true, rows: 3 },
       { name: 'date', label: '发布日期', type: 'date', required: true },
@@ -66,7 +57,6 @@ export const contentConfig: Record<
       { name: 'body', label: '正文', type: 'markdown', wide: true },
     ],
     defaults: {
-      slug: '',
       title: '',
       summary: '',
       date: new Date().toISOString().slice(0, 10),
@@ -84,16 +74,8 @@ export const contentConfig: Record<
     resource: 'works',
     singular: '作品',
     newLabel: '新建作品',
-    description: '项目卡片数据、角色/背景/成果、截图和详情正文。',
+    description: '项目卡片数据、角色、截图和链接。',
     fields: [
-      {
-        name: 'slug',
-        label: 'Slug',
-        type: 'slug',
-        required: true,
-        hint: '网址里用的短名，只能小写字母、数字、连字符；创建后不可修改',
-        placeholder: 'my-new-project',
-      },
       { name: 'title', label: '标题', type: 'text', required: true, wide: true },
       { name: 'summary', label: '摘要', type: 'textarea', required: true, wide: true, rows: 3 },
       { name: 'date', label: '日期', type: 'date', required: true },
@@ -102,15 +84,11 @@ export const contentConfig: Record<
       { name: 'coverAlt', label: '封面 alt', type: 'text', required: true, wide: true, placeholder: '描述封面截图里的内容' },
       { name: 'status', label: '状态', type: 'text', placeholder: '最近在做' },
       { name: 'role', label: '我的角色', type: 'text', required: true, wide: true },
-      { name: 'background', label: '背景', type: 'textarea', required: true, wide: true, rows: 3 },
-      { name: 'outcome', label: '成果', type: 'textarea', required: true, wide: true, rows: 3 },
       { name: 'link', label: '项目链接（可选）', type: 'url', wide: true, placeholder: 'https://…' },
       { name: 'featured', label: '设为推荐', type: 'checkbox' },
       { name: 'gallery', label: '截图', type: 'gallery', wide: true, hint: '每张截图都要写 alt；最多 12 张' },
-      { name: 'body', label: '补充正文', type: 'markdown', wide: true },
     ],
     defaults: {
-      slug: '',
       title: '',
       summary: '',
       date: new Date().toISOString().slice(0, 10),
@@ -119,12 +97,9 @@ export const contentConfig: Record<
       coverAlt: '',
       status: '最近在做',
       role: '',
-      background: '',
-      outcome: '',
       link: '',
       featured: false,
       gallery: [],
-      body: '',
     },
   },
 };
@@ -148,9 +123,11 @@ export function formFromEntry(kind: ContentKind, data: Record<string, unknown>):
 export function payloadFromForm(kind: ContentKind, form: Record<string, unknown>): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   for (const field of contentConfig[kind].fields) {
-    if (field.name === 'slug' || field.name === 'body') continue;
+    if (field.name === 'slug') continue;
     const value = form[field.name];
-    if (field.type === 'tags') {
+    if (field.type === 'markdown') {
+      payload[field.name] = String(value ?? '');
+    } else if (field.type === 'tags') {
       payload.tags = String(value ?? '')
         .split(/[,，]/)
         .map((item) => item.trim())
@@ -161,6 +138,5 @@ export function payloadFromForm(kind: ContentKind, form: Record<string, unknown>
       payload[field.name] = value ?? '';
     }
   }
-  payload.body = String(form.body ?? '');
   return payload;
 }

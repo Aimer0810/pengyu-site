@@ -25,6 +25,7 @@ import {
 import { getAdminConfig } from '../../../server/env';
 import { decodeImageDataUrl, prepareContentImage, prepareProfileImage, ImageInputError } from '../../../server/images';
 import { ProfileInputError, parseProfileInput } from '../../../server/profile';
+import { generateUniqueSlug } from '../../../server/slug';
 import { StoreError, getStore } from '../../../server/store';
 
 export const prerender = false;
@@ -185,7 +186,10 @@ async function handleContentList(context: APIContext, kind: ContentKind, method:
   if (method !== 'POST') return json({ error: '不支持的请求方法' }, 405);
 
   const body = await readJson(context.request, 1_000_000);
-  const slug = assertSlug(body.slug);
+  const rawSlug = typeof body.slug === 'string' ? body.slug.trim() : '';
+  const slug = rawSlug
+    ? assertSlug(rawSlug)
+    : await generateUniqueSlug(store, kind, typeof body.title === 'string' ? body.title : '');
   if (kind === 'blog') {
     const parsed = parseBlogInput(body);
     const { body: content, ...data } = parsed;
@@ -249,7 +253,8 @@ async function handleUpload(context: APIContext): Promise<Response> {
     return json({ profile: true, path: 'src/assets/profile-photo.webp', version: Date.now() });
   }
 
-  const slug = assertSlug(body.slug);
+  const rawSlug = typeof body.slug === 'string' ? body.slug.trim() : '';
+  const slug = rawSlug ? assertSlug(rawSlug) : 'draft';
   const output = await prepareContentImage(buffer);
   const filename = `${slug}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}.webp`;
   const repoPath = `src/content/${kind}/_images/${filename}`;

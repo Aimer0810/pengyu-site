@@ -2,7 +2,6 @@
 export const prerender = true;
 
 import { Image } from 'astro:assets';
-import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { formatDate, getWorks, type WorkEntry } from '../../lib/content';
 
@@ -15,9 +14,7 @@ export async function getStaticPaths() {
 }
 
 const { work } = Astro.props as { work: WorkEntry };
-const { Content } = await render(work);
-const { title, summary, date, status, tags, role, background, outcome, link, gallery, cover, coverAlt } =
-  work.data;
+const { title, summary, date, status, tags, role, link, gallery, cover, coverAlt } = work.data;
 const coverImageAlt = coverAlt ?? `${title}的项目截图`;
 ---
 
@@ -58,16 +55,8 @@ const coverImageAlt = coverAlt ?? `${title}的项目截图`;
 
       <div class="work-facts">
         <section>
-          <h2 class="work-fact__label">背景</h2>
-          <p class="work-fact__text">{background}</p>
-        </section>
-        <section>
           <h2 class="work-fact__label">我的角色</h2>
           <p class="work-fact__text">{role}</p>
-        </section>
-        <section>
-          <h2 class="work-fact__label">成果</h2>
-          <p class="work-fact__text">{outcome}</p>
         </section>
       </div>
 
@@ -92,12 +81,6 @@ const coverImageAlt = coverAlt ?? `${title}的项目截图`;
           </section>
         )
       }
-
-      {work.body?.trim() && (
-        <div class="prose work-section">
-          <Content />
-        </div>
-      )}
 
       {
         link && (

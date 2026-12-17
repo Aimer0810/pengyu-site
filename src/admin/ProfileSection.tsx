@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api, saveProfile } from './api';
 import { ImageField, TextAreaField, TextField } from './fields';
-import type { Experience, ProfileData } from './types';
+import type { ProfileData } from './types';
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : '操作失败';
@@ -32,10 +32,6 @@ export default function ProfileSection({ store }: { store: 'local' | 'github' })
 
   function patch(values: Partial<ProfileData>) {
     setProfile((current) => (current ? { ...current, ...values } : current));
-  }
-
-  function patchPhoto(values: Partial<ProfileData['photo']>) {
-    setProfile((current) => (current ? { ...current, photo: { ...current.photo, ...values } } : current));
   }
 
   function patchIntro(values: Partial<ProfileData['intro']>) {
@@ -71,19 +67,6 @@ export default function ProfileSection({ store }: { store: 'local' | 'github' })
           <p>{notice?.text ?? '个人资料读取失败'}</p>
         </div>
       </section>
-    );
-  }
-
-  function updateExperience(index: number, values: Partial<Experience>) {
-    setProfile((current) =>
-      current
-        ? {
-            ...current,
-            experiences: current.experiences.map((item, itemIndex) =>
-              itemIndex === index ? { ...item, ...values } : item,
-            ),
-          }
-        : current,
     );
   }
 
@@ -135,20 +118,7 @@ export default function ProfileSection({ store }: { store: 'local' | 'github' })
             onChange={() => {}}
             kind="profile"
             square
-            hint="上传后会立即替换站点照片；alt 和照片说明改完记得保存。"
-          />
-          <TextField
-            label="照片 alt"
-            name="profile-photo-alt"
-            value={profile.photo.alt}
-            onChange={(alt) => patchPhoto({ alt })}
-            required
-          />
-          <TextField
-            label="照片说明（拍立得上的手写字）"
-            name="profile-photo-caption"
-            value={profile.photo.caption}
-            onChange={(caption) => patchPhoto({ caption })}
+            hint="上传后会立即替换站点照片。"
           />
         </div>
 
@@ -212,82 +182,6 @@ export default function ProfileSection({ store }: { store: 'local' | 'github' })
           onClick={() => patch({ stickyNotes: [...profile.stickyNotes, ''] })}
         >
           添加便签
-        </button>
-
-        <h2 class="form-section-title">经历</h2>
-        <div class="repeat-list">
-          {profile.experiences.length === 0 && <p class="empty-inline">还没有经历。</p>}
-          {profile.experiences.map((experience, index) => (
-            <div class="repeat-row repeat-row--experience" key={index}>
-              <div class="form-grid form-grid--nested">
-                <TextField
-                  label={`经历 ${index + 1} 的时间`}
-                  name={`profile-exp-period-${index}`}
-                  value={experience.period}
-                  onChange={(period) => updateExperience(index, { period })}
-                />
-                <TextField
-                  label={`经历 ${index + 1} 的标题`}
-                  name={`profile-exp-title-${index}`}
-                  value={experience.title}
-                  onChange={(title) => updateExperience(index, { title })}
-                />
-                <TextAreaField
-                  label={`经历 ${index + 1} 的描述`}
-                  name={`profile-exp-desc-${index}`}
-                  value={experience.description}
-                  onChange={(description) => updateExperience(index, { description })}
-                  wide
-                  rows={2}
-                />
-              </div>
-              <button
-                type="button"
-                class="btn btn--small btn--ghost repeat-row__remove"
-                onClick={() => patch({ experiences: profile.experiences.filter((_, itemIndex) => itemIndex !== index) })}
-              >
-                移除
-              </button>
-            </div>
-          ))}
-        </div>
-        <button
-          type="button"
-          class="btn btn--small"
-          disabled={profile.experiences.length >= 20}
-          onClick={() => patch({ experiences: [...profile.experiences, { period: '', title: '', description: '' }] })}
-        >
-          添加经历
-        </button>
-
-        <h2 class="form-section-title">工具</h2>
-        <div class="repeat-list">
-          {profile.tools.length === 0 && <p class="empty-inline">还没有工具。</p>}
-          {profile.tools.map((tool, index) => (
-            <div class="repeat-row repeat-row--tool" key={index}>
-              <TextField
-                label={`工具 ${index + 1}`}
-                name={`profile-tool-${index}`}
-                value={tool}
-                onChange={(value) => patch({ tools: profile.tools.map((item, itemIndex) => (itemIndex === index ? value : item)) })}
-              />
-              <button
-                type="button"
-                class="btn btn--small btn--ghost repeat-row__remove"
-                onClick={() => patch({ tools: profile.tools.filter((_, itemIndex) => itemIndex !== index) })}
-              >
-                移除
-              </button>
-            </div>
-          ))}
-        </div>
-        <button
-          type="button"
-          class="btn btn--small"
-          disabled={profile.tools.length >= 30}
-          onClick={() => patch({ tools: [...profile.tools, ''] })}
-        >
-          添加工具
         </button>
 
         <div class="form-actions">

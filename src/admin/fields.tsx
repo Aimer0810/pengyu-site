@@ -184,7 +184,6 @@ export function MarkdownEditor({
   );
 }
 
-const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -222,7 +221,6 @@ export function ImageField({
   const [previewFailed, setPreviewFailed] = useState(false);
 
   const isProfile = kind === 'profile';
-  const slugOk = isProfile || SLUG_RE.test(slug ?? '');
   const url = isProfile
     ? mediaUrl('src/assets/profile-photo.webp', version)
     : value
@@ -274,7 +272,7 @@ export function ImageField({
             <button
               type="button"
               class="btn btn--small"
-              disabled={uploading || !slugOk}
+              disabled={uploading}
               onClick={() => inputRef.current?.click()}
             >
               {uploading ? '上传中…' : isProfile ? '更换照片' : value ? '更换图片' : '上传图片'}
@@ -300,7 +298,6 @@ export function ImageField({
             hidden
             onChange={onFile}
           />
-          {!slugOk && <p class="field__hint">先填写好 slug，再上传图片。</p>}
           {hint && <p class="field__hint">{hint}</p>}
           {isProfile && <p class="field__hint">会自动裁成 900×900 的方图。</p>}
           {error && <p class="field__error">{error}</p>}

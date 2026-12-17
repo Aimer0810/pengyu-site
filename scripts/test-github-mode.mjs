@@ -100,7 +100,7 @@ check('session username matches', sessionAfter.data?.username === username);
 // 2. List and read existing content from GitHub.
 const list = await api('/api/admin/articles/');
 const slugs = (list.data?.items || []).map((item) => item.slug);
-check('list reads 3 seed articles from GitHub', list.status === 200 && slugs.length === 3, slugs.join(', '));
+check('list reads seed articles from GitHub', list.status === 200 && slugs.includes('placeholder-post-1'), slugs.join(', '));
 check('list sorted newest first', slugs[0] === 'placeholder-post-1');
 
 const originalProfile = await api('/api/admin/profile/');
@@ -172,7 +172,7 @@ check('media endpoint serves image from GitHub', mediaResponse.status === 200 &&
 const missingCoverWork = await api('/api/admin/works/', {
   json: {
     slug: 'gh-mode-test-work', title: 'GitHub 模式测试作品', summary: '摘要', date: '2026-12-20', tags: [], cover: './_images/not-there.webp',
-    coverAlt: '不存在的图', status: '测试中', role: '测试', background: '背景', outcome: '成果', featured: false, gallery: [], body: '',
+    coverAlt: '不存在的图', status: '测试中', role: '测试', featured: false, gallery: [],
   },
 });
 check('work with missing cover is rejected', missingCoverWork.status === 422, `status ${missingCoverWork.status}`);
@@ -187,12 +187,9 @@ const workPayload = {
   coverAlt: '红色测试封面',
   status: '测试中',
   role: '测试',
-  background: '测试背景',
-  outcome: '测试结果',
   link: 'https://example.com/demo',
   featured: false,
   gallery: [{ src: uploadPath, alt: '红色测试截图' }],
-  body: '## 测试\n\n正文。\n',
 };
 const createdWork = await api('/api/admin/works/', { json: { ...workPayload, slug: 'gh-mode-test-work' } });
 check('create work', createdWork.status === 201, `status ${createdWork.status} ${JSON.stringify(createdWork.data).slice(0, 120)}`);

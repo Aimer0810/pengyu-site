@@ -7,7 +7,6 @@ export const site = {
   ...siteData,
   photo: {
     src: profilePhoto,
-    alt: siteData.photo.alt,
-    caption: siteData.photo.caption,
+    alt: `${siteData.name}的照片`,
   },
 };

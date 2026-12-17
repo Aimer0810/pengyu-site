@@ -1,9 +1,3 @@
-export interface Experience {
-  period: string;
-  title: string;
-  description: string;
-}
-
 export interface ProfileData {
   name: string;
   role: string;
@@ -12,10 +6,6 @@ export interface ProfileData {
   email: string;
   github: string;
   description: string;
-  photo: {
-    alt: string;
-    caption: string;
-  };
   intro: {
     before: string;
     highlight: string;
@@ -23,8 +13,6 @@ export interface ProfileData {
   };
   aboutLead: string;
   stickyNotes: string[];
-  experiences: Experience[];
-  tools: string[];
 }
 
 export class ProfileInputError extends Error {}
@@ -74,7 +62,6 @@ export function parseProfileInput(input: unknown): ProfileData {
     throw new ProfileInputError('个人资料格式不正确');
   }
   const data = input as Record<string, unknown>;
-  const photo = objectInput(data, 'photo', '照片信息');
   const intro = objectInput(data, 'intro', '介绍文案');
 
   const name = requiredText(data, 'name', '名字', 40);
@@ -87,24 +74,6 @@ export function parseProfileInput(input: unknown): ProfileData {
   if (github && !/^https?:\/\//i.test(github)) throw new ProfileInputError('GitHub 链接必须以 http:// 或 https:// 开头');
   const description = optionalText(data, 'description', '站点描述', 300);
 
-  const experiencesValue = data.experiences;
-  if (experiencesValue != null && !Array.isArray(experiencesValue)) {
-    throw new ProfileInputError('经历列表格式不正确');
-  }
-  const experiences: Experience[] = [];
-  for (const item of (experiencesValue as unknown[]) ?? []) {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) {
-      throw new ProfileInputError('经历列表格式不正确');
-    }
-    const row = item as Record<string, unknown>;
-    experiences.push({
-      period: optionalText(row, 'period', '经历时间', 60),
-      title: optionalText(row, 'title', '经历标题', 100),
-      description: optionalText(row, 'description', '经历描述', 600),
-    });
-  }
-  if (experiences.length > 20) throw new ProfileInputError('经历最多 20 条');
-
   return {
     name,
     role,
@@ -113,10 +82,6 @@ export function parseProfileInput(input: unknown): ProfileData {
     email,
     github,
     description,
-    photo: {
-      alt: requiredText(photo, 'alt', '照片 alt', 200),
-      caption: optionalText(photo, 'caption', '照片说明', 40),
-    },
     intro: {
       before: optionalText(intro, 'before', '介绍前半句', 80),
       highlight: requiredText(intro, 'highlight', '荧光笔高亮文字', 30),
@@ -124,8 +89,6 @@ export function parseProfileInput(input: unknown): ProfileData {
     },
     aboutLead: optionalText(data, 'aboutLead', '关于我简介', 600),
     stickyNotes: textList(data, 'stickyNotes', '便签', 8, 80),
-    experiences,
-    tools: textList(data, 'tools', '工具', 30, 40),
   };
 }
 
@@ -135,19 +98,8 @@ export function normalizeProfile(input: unknown): ProfileData {
     ? (input as Record<string, unknown>)
     : {};
   const read = (value: unknown) => (typeof value === 'string' ? value : '');
-  const photo = data.photo && typeof data.photo === 'object' ? (data.photo as Record<string, unknown>) : {};
   const intro = data.intro && typeof data.intro === 'object' ? (data.intro as Record<string, unknown>) : {};
   const notes = Array.isArray(data.stickyNotes) ? data.stickyNotes.filter((item): item is string => typeof item === 'string') : [];
-  const tools = Array.isArray(data.tools) ? data.tools.filter((item): item is string => typeof item === 'string') : [];
-  const experiences = Array.isArray(data.experiences)
-    ? data.experiences
-        .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && !Array.isArray(item))
-        .map((item) => ({
-          period: read(item.period),
-          title: read(item.title),
-          description: read(item.description),
-        }))
-    : [];
 
   return {
     name: read(data.name),
@@ -157,10 +109,6 @@ export function normalizeProfile(input: unknown): ProfileData {
     email: read(data.email),
     github: read(data.github),
     description: read(data.description),
-    photo: {
-      alt: read(photo.alt),
-      caption: read(photo.caption),
-    },
     intro: {
       before: read(intro.before),
       highlight: read(intro.highlight),
@@ -168,7 +116,5 @@ export function normalizeProfile(input: unknown): ProfileData {
     },
     aboutLead: read(data.aboutLead),
     stickyNotes: notes,
-    experiences,
-    tools,
   };
 }

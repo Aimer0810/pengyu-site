@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { ApiError, api } from './api';
+import { api } from './api';
 import { contentConfig, formFromEntry, payloadFromForm, type FieldConfig } from './contentConfig';
 import {
   CheckboxField,
@@ -111,13 +111,14 @@ export default function ContentSection({ kind, store }: { kind: ContentKind; sto
     setSaving(true);
     setNotice(null);
     const isNew = editingSlug === null;
-    const slug = String(form.slug ?? '').trim();
     const payload = payloadFromForm(kind, form);
     try {
       if (isNew) {
-        if (!slug) throw new ApiError('请填写 slug', 400);
-        await api<ItemResponse>(`${config.resource}/`, { method: 'POST', body: { ...payload, slug } });
-        setNotice({ kind: 'ok', text: doneText(`${config.singular}已创建，已回到列表`) });
+        const created = await api<ItemResponse>(`${config.resource}/`, { method: 'POST', body: payload });
+        setNotice({
+          kind: 'ok',
+          text: doneText(`${config.singular}已创建：/${kind === 'blog' ? 'blog' : 'work'}/${created.item.slug}/`),
+        });
         setView('list');
       } else {
         await api<ItemResponse>(`${config.resource}/${editingSlug}/`, { method: 'PUT', body: payload });
@@ -151,31 +152,6 @@ export default function ContentSection({ kind, store }: { kind: ContentKind; sto
 
   function renderField(field: FieldConfig) {
     const value = form[field.name];
-    if (field.type === 'slug') {
-      if (editingSlug !== null) {
-        return (
-          <div class="field field--wide" key={field.name}>
-            <span class="field__label">Slug</span>
-            <div class="slug-lock">
-              <span>{String(value ?? editingSlug)}</span>
-              <span class="field__hint">创建后不可修改</span>
-            </div>
-          </div>
-        );
-      }
-      return (
-        <TextField
-          key={field.name}
-          label={field.label}
-          name={`${kind}-${field.name}`}
-          value={String(value ?? '')}
-          onChange={(next) => setField(field.name, next)}
-          placeholder={field.placeholder}
-          hint={field.hint}
-          required={field.required}
-        />
-      );
-    }
     if (field.type === 'markdown') {
       return (
         <MarkdownEditor
@@ -315,7 +291,7 @@ export default function ContentSection({ kind, store }: { kind: ContentKind; sto
           class="input list-search"
           type="search"
           value={query}
-          placeholder={`搜索${config.singular}标题或 slug`}
+          placeholder={`搜索${config.singular}标题`}
           aria-label={`搜索${config.singular}`}
           onInput={(event) => setQuery((event.currentTarget as HTMLInputElement).value)}
         />

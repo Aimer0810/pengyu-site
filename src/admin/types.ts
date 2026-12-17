@@ -27,8 +27,6 @@ export interface WorkData {
   coverAlt?: string;
   status: string;
   role: string;
-  background: string;
-  outcome: string;
   link?: string;
   featured: boolean;
   gallery: GalleryImage[];
@@ -56,12 +54,6 @@ export interface WorkRecord {
   body: string;
 }
 
-export interface Experience {
-  period: string;
-  title: string;
-  description: string;
-}
-
 export interface ProfileData {
   name: string;
   role: string;
@@ -70,12 +62,9 @@ export interface ProfileData {
   email: string;
   github: string;
   description: string;
-  photo: { alt: string; caption: string };
   intro: { before: string; highlight: string; after: string };
   aboutLead: string;
   stickyNotes: string[];
-  experiences: Experience[];
-  tools: string[];
 }
 
 export interface SessionInfo {

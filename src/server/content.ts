@@ -29,8 +29,6 @@ export interface WorkData {
   coverAlt?: string;
   status: string;
   role: string;
-  background: string;
-  outcome: string;
   link?: string;
   featured: boolean;
   gallery: GalleryImage[];
@@ -211,8 +209,6 @@ export function parseWorkFile(slug: string, source: string): WorkRecord {
       coverAlt: normalizeString(data.coverAlt) || undefined,
       status: normalizeString(data.status) || '最近在做',
       role: normalizeString(data.role),
-      background: normalizeString(data.background),
-      outcome: normalizeString(data.outcome),
       link: normalizeString(data.link) || undefined,
       featured: data.featured === true,
       gallery: normalizeImageList(data.gallery),
@@ -256,8 +252,6 @@ export function parseWorkInput(input: Record<string, unknown>): WorkData & { bod
   if (!coverAlt) throw new ContentInputError('请填写封面 alt 文本');
   const status = optionalText(input, 'status', '状态', 30) || '最近在做';
   const role = text(input, 'role', '我的角色', { max: 300 });
-  const background = text(input, 'background', '背景', { max: 3000 });
-  const outcome = text(input, 'outcome', '成果', { max: 3000 });
   const link = optionalText(input, 'link', '项目链接', 500);
   if (link && !/^https?:\/\//i.test(link)) throw new ContentInputError('项目链接必须以 http:// 或 https:// 开头');
 
@@ -286,12 +280,10 @@ export function parseWorkInput(input: Record<string, unknown>): WorkData & { bod
     coverAlt,
     status,
     role,
-    background,
-    outcome,
     ...(link ? { link } : {}),
     featured: booleanInput(input, 'featured'),
     gallery,
-    body: bodyInput(input),
+    body: '',
   };
 }
 

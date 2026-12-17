@@ -7,5 +7,6 @@ shots/
 scripts/.fonts/
 lighthouse-reports/
 .env
+.workbuddy/
 .DS_Store
 Thumbs.db
