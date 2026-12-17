@@ -29,6 +29,7 @@ npm install
 npm run dev       # 本地开发
 npm run build     # 构建到 dist/
 npm run preview   # 预览构建结果
+npm start         # 生产静态服务器：npm run build 之后用，读 PORT，默认 4321
 npm run check     # astro check，当前 0 error / 0 warning / 0 hint
 ```
 
@@ -169,7 +170,16 @@ npm run fonts
 
 ## 部署
 
-这是纯静态站，`npm run build` 之后把 `dist/` 部署到任意静态托管即可。选一个：
+正式站点目标平台是 **Altare App Hosting**。Altare 跑的是进程而不是纯静态文件托管，所以仓库里加了一个不依赖第三方包的静态服务器 [`scripts/serve.mjs`](scripts/serve.mjs)：它用 Node 内置 `http` 服务 `dist/`，监听 `0.0.0.0:$PORT`，处理目录 `index.html`、尾部斜杠 301、真实 404 和缓存头。`npm start` 指向它。
+
+### Altare
+
+1. 登录 [console.altare.gg](https://console.altare.gg)，New app → 选择 GitHub 仓库 `Aimer0810/pengyu-site`，分支 `main`。如果第一次用，按提示给 Altare 安装 GitHub App 或先粘贴公开仓库地址。
+2. Runtime 选 **Node.js 24**（默认）；Install command `npm ci`；Build command `npm run build`；Start command `npm start`；Health check path 设 `/`；Auto deploy 保持开启。
+3. 第一次部署后拿到 `https://<app-name>.go.altare.global`。在 App 的 Variables 里设 `SITE_URL=https://<app-name>.go.altare.global`，然后重新部署一次，让 canonical、RSS、sitemap 和 OG 用正式地址。
+4. 之后每次 `git push` 到 `main`，Altare 会自动重新构建并上线。手动触发：在仓库目录运行 `altr deploy <app-name>`（先 `altr login` 或设置 `ALTARE_TOKEN`）。
+
+其他静态平台也仍然可用：
 
 - **Vercel**：导入仓库，Framework 选 Astro，Build Command `npm run build`，Output Directory `dist`，Node 版本设 24；在 Environment Variables 里加 `SITE_URL=https://你的域名`。
 - **Netlify**：Build command `npm run build`，Publish directory `dist`，Node 24；同样加 `SITE_URL`。
@@ -235,6 +245,7 @@ scripts/
   subset-fonts.mjs
   generate-assets.py
   make-og.py
+  serve.mjs                  # Altare 生产静态服务器（npm start）
   shoot.mjs
   check-interactions.mjs
   check-build.mjs

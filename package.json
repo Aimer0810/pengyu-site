@@ -7,7 +7,7 @@
   "author": "彭雨",
   "scripts": {
     "dev": "astro dev",
-    "start": "astro dev",
+    "start": "node scripts/serve.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
