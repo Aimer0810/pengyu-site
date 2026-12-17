@@ -14,21 +14,11 @@ import {
 } from './content';
 import { normalizeProfile, type ProfileData } from './profile';
 import { getAdminConfig } from './env';
+import { GitHubStore, resolveGitHubConfig } from './github';
+import { StoreError, type ContentStore } from './storeTypes';
 
-export class StoreError extends Error {}
-
-export interface ContentStore {
-  list(kind: ContentKind): Promise<EntrySummary[]>;
-  get(kind: ContentKind, slug: string): Promise<BlogRecord | WorkRecord | null>;
-  create(kind: ContentKind, record: BlogRecord | WorkRecord): Promise<void>;
-  update(kind: ContentKind, slug: string, record: BlogRecord | WorkRecord): Promise<void>;
-  remove(kind: ContentKind, slug: string): Promise<void>;
-  getProfile(): Promise<ProfileData>;
-  saveProfile(profile: ProfileData): Promise<void>;
-  readBinary(repoPath: string): Promise<Buffer | null>;
-  writeBinary(repoPath: string, data: Buffer): Promise<void>;
-  exists(repoPath: string): Promise<boolean>;
-}
+export { StoreError } from './storeTypes';
+export type { ContentStore } from './storeTypes';
 
 const root = process.cwd();
 
@@ -135,15 +125,23 @@ class LocalStore implements ContentStore {
   async exists(repoPath: string): Promise<boolean> {
     return isFile(repoFile(repoPath));
   }
+
+  invalidate(): void {
+    // Local files are read fresh on every call, so there is nothing to clear.
+  }
 }
 
-let cached: ContentStore | null = null;
+let cached: { key: string; store: ContentStore } | null = null;
 
 export function getStore(): ContentStore {
   const config = getAdminConfig();
-  if (config.store === 'github') {
-    throw new StoreError('GitHub 线上存储还没启用；当前阶段请设置 ADMIN_STORE=local');
-  }
-  cached ??= new LocalStore();
-  return cached;
+  const key =
+    config.store === 'github'
+      ? `github:${config.githubRepo}@${config.githubBranch}:${config.githubToken}`
+      : 'local';
+  if (cached?.key === key) return cached.store;
+
+  const store: ContentStore = config.store === 'github' ? new GitHubStore(resolveGitHubConfig()) : new LocalStore();
+  cached = { key, store };
+  return store;
 }

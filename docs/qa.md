@@ -23,7 +23,7 @@
 ## 构建与静态检查
 
 - `npm run build`：公开页面 15 个 HTML 预渲染到 `dist/client/`；后台 `/admin/`、API 和 404 走 `dist/server/` 的 Astro Node 服务。构建命令不再有旧的 `scripts/serve.mjs` 静态服务器。
-- `npm run check`：53 个文件，0 error / 0 warning / 0 hint。
+- `npm run check`：57 个文件，0 error / 0 warning / 0 hint。
 - `node scripts/check-build.mjs`（只检查 `dist/client/` 的公开 HTML）：15 个页面、153 条内部链接、14 张图片，全部通过；没有坏链、缺失锚点、空 alt 或缺失核心 meta。
 - RSS 的 3 条 entry、sitemap 的 15 个 URL（不含 404、不含后台）和 `robots.txt` 都核对过；中文分类/标签 URL 正常编码为 `%E5...`，Node 服务能返回 200。
 - `robots.txt` 包含 `Disallow: /admin/` 和 `Disallow: /api/admin/`；`/admin/` 响应带 `X-Robots-Tag: noindex, nofollow` 和 `Cache-Control: no-store`；未登录请求 `/api/admin/articles/` 返回 401。sitemap 中没有 `/admin`。
@@ -76,7 +76,16 @@ UI/UX 改动还包括：主题按钮 44×44、导航/品牌/文字链接扩大�
 - **个人资料**：通过 API 修改 `aboutLead` 后读回，再恢复原文件；上传 800×600 JPEG 作为个人照片，确认服务端输出 900×900 WebP，再恢复原图。页面公开信息读取新 `site.json` 正常。
 - **构建后浏览器 E2E**（`node scripts/admin-qa.mjs`，Edge headless + 全新 profile）：`/admin/` 登录页 → 用表单登录 → 看到文章列表 → 打开占位文章编辑器 → 新建 `admin-ui-test` 并确认它出现在列表 → 通过界面删除并确认文件消失 → 切到作品、个人资料 → 点击保存并看到“个人资料已保存”。截图已整理为 `docs/screenshots/admin-login.png`、`admin-articles.png`、`admin-article-editor.png`、`admin-works.png`、`admin-profile.png`、`admin-profile-mobile.png`，覆盖 1440 宽和 390 宽视图。
 - **开发模式说明**：`npm run dev` 下 Astro 会在保存后热重载，后台页面可能自动刷新一次（登录态和 hash 分栏会保留）；`npm run build && npm start` 没有这个行为。构建后的本地后台修改不会自动重建预渲染公开页，需要重新构建。
-- **已知边界**：线上 GitHub 存储模式、Altare 部署、定时保存冲突和多人编辑还没做；MDX 仍要手写。图片上传后若没有保存内容，可能留下孤立图片文件，目前没有清理器。
+- **已知边界**：真实 Altare 部署、多人编辑和未保存图片的清理还没做；MDX 仍要手写。GitHub 模式见下一节。图片上传后若没有保存内容，可能留下孤立图片文件，目前没有清理器。
+
+## 后台（GitHub 存储模式）验证
+
+- 测试方式：`scripts/mock-github-server.mjs` 在 `127.0.0.1:4399` 提供内存版 Contents / Git Blobs API；另起构建后的 Astro 服务在 `127.0.0.1:4323`，设置 `ADMIN_STORE=github`、`GITHUB_TOKEN=mock-token`、`GITHUB_REPO=mock/repo`、`GITHUB_BRANCH=main`、`GITHUB_API_URL=http://127.0.0.1:4399`，运行 `scripts/test-github-mode.mjs`。**51 项全部通过**，连续跑了两轮。
+- **登录/权限**：会话显示 `store: github`；未登录列表 401；登录写 HttpOnly cookie；跨 Origin 写操作 403；退出返回过期 cookie，之后 API 重新要求登录。
+- **文章/作品**：创建、读取、更新、重复 slug 拒绝（409）、空标题校验（400）、缺失封面图拒绝（422）、删除、列表排序均通过；写入只到 mock 仓库，commit message 为 `content: 新建/更新/删除文章 ...` 和对应作品文案。frontmatter 字段、日期、空行、正文、封面和 gallery 都逐项核对。
+- **图片/个人资料**：JPEG 上传后转成 WebP，媒体接口能读回；个人照片输出 900×900 WebP；个人资料保存产生 `content: 更新个人资料` commit，修改后读回再恢复。
+- **不污染本地文件**：跑完整个 GitHub 模式流程后，本地 `src/content/blog`、`src/content/work`、`src/data/site.json`、`src/assets/profile-photo.webp` 的列表和内容均未改变。
+- **实现细节**：GitHub 模式按 slug 的 SHA 做更新/删除冲突保护；文件读取有 5 分钟短缓存，后台「刷新」和 `?refresh=1` 会强制清缓存；图片多轮压缩，尽量压在约 900 KB 内；Contents API 不返回大文件内容时走 Git Blobs API。真实 GitHub token、真实 Altare 部署尚未验证，mock 不等于公网验收。
 
 ## 内容集合验证
 
@@ -97,8 +106,8 @@ UI/UX 改动还包括：主题按钮 44×44、导航/品牌/文字链接扩大�
 
 ## 还没做
 
-- **没有实际部署**：`SITE_URL` 还是 `https://example.com`。本地后台已可用，但线上必须先补 GitHub 存储模式；目前没有 Altare 应用和公网地址。依赖 `@astrojs/node` 后，之前给 Vercel / Netlify / Cloudflare Pages 写的纯静态部署说明不再适用，README 已改成下一阶段的部署路线。
+- **没有实际部署**：`SITE_URL` 还是 `https://example.com`。本地文件模式和 GitHub 存储模式的代码都已可用，后者已用 mock GitHub API 回归；真实 GitHub token、Altare 应用和公网地址还没有，README 写好了部署配置。依赖 `@astrojs/node` 后，之前给 Vercel / Netlify / Cloudflare Pages 写的纯静态部署说明不再适用。
 - 照片、2 个项目、3 篇文章、经历、工具、分类/标签名、便签后两条仍是占位或示例内容，等待真实材料替换。
 - 目前所有页面共用一张 OG 图；没有按文章/项目各生成一张。
-- 没有搜索、评论、留言、AI 助手、番剧；本地后台只支持文章/作品/个人资料，不含导航、每页 SEO、多人权限和评论管理。
-- 线上模式（GitHub Contents API 读写 + 提交 commit）、部署后自动重建、图片清理器还没做。
+- 没有搜索、评论、留言、AI 助手、番剧；后台只支持文章/作品/个人资料，不含导航、每页 SEO、多人权限和评论管理。
+- 真实公网部署验收、多人编辑冲突界面、未保存图片清理器还没做。

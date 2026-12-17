@@ -27,7 +27,7 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : '操作失败';
 }
 
-export default function ContentSection({ kind }: { kind: ContentKind }) {
+export default function ContentSection({ kind, store }: { kind: ContentKind; store: 'local' | 'github' }) {
   const config = contentConfig[kind];
   const [items, setItems] = useState<EntrySummary[]>([]);
   const [listState, setListState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -38,18 +38,26 @@ export default function ContentSection({ kind }: { kind: ContentKind }) {
   const [form, setForm] = useState<Record<string, unknown>>({});
   const [entryLoading, setEntryLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
-  async function refreshList(): Promise<void> {
-    setListState('loading');
+  function doneText(text: string): string {
+    return store === 'github' ? `${text}，已提交到 GitHub，等自动构建完成后前台更新` : text;
+  }
+
+  async function refreshList(force = false): Promise<void> {
+    if (force) setRefreshing(true);
+    else setListState('loading');
     setListError('');
     try {
-      const data = await api<ListResponse>(`${config.resource}/`);
+      const data = await api<ListResponse>(`${config.resource}/${force ? '?refresh=1' : ''}`);
       setItems(data.items);
       setListState('ready');
     } catch (error) {
       setListError(errorText(error));
-      setListState('error');
+      if (!force) setListState('error');
+    } finally {
+      if (force) setRefreshing(false);
     }
   }
 
@@ -109,11 +117,11 @@ export default function ContentSection({ kind }: { kind: ContentKind }) {
       if (isNew) {
         if (!slug) throw new ApiError('请填写 slug', 400);
         await api<ItemResponse>(`${config.resource}/`, { method: 'POST', body: { ...payload, slug } });
-        setNotice({ kind: 'ok', text: `${config.singular}已创建，已回到列表` });
+        setNotice({ kind: 'ok', text: doneText(`${config.singular}已创建，已回到列表`) });
         setView('list');
       } else {
         await api<ItemResponse>(`${config.resource}/${editingSlug}/`, { method: 'PUT', body: payload });
-        setNotice({ kind: 'ok', text: '已保存' });
+        setNotice({ kind: 'ok', text: doneText('已保存') });
         const data = await api<ItemResponse>(`${config.resource}/${editingSlug}/`);
         const next = formFromEntry(kind, data.item.data);
         next.body = data.item.body;
@@ -132,7 +140,7 @@ export default function ContentSection({ kind }: { kind: ContentKind }) {
     if (!window.confirm(`确定删除「${item.title || item.slug}」吗？删除后不可恢复。`)) return;
     try {
       await api<{ ok: true }>(`${config.resource}/${item.slug}/`, { method: 'DELETE' });
-      setNotice({ kind: 'ok', text: '已删除' });
+      setNotice({ kind: 'ok', text: doneText('已删除') });
       await refreshList();
     } catch (error) {
       setNotice({ kind: 'error', text: errorText(error) });
@@ -314,6 +322,14 @@ export default function ContentSection({ kind }: { kind: ContentKind }) {
         <span class="list-count">
           {visibleItems.length} / {items.length} {kind === 'blog' ? '篇' : '个'}
         </span>
+        <button
+          type="button"
+          class="btn btn--small btn--ghost list-refresh"
+          disabled={refreshing}
+          onClick={() => void refreshList(true)}
+        >
+          {refreshing ? '刷新中…' : '刷新'}
+        </button>
       </div>
 
       {listState === 'loading' && <div class="admin-loading">读取列表中…</div>}

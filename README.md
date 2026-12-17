@@ -14,12 +14,13 @@
 
 - 已完成：首页、`/work`、`/work/[slug]`、`/blog`、`/blog/[slug]`、分类/标签/归档、`/about`、404、RSS、sitemap、robots、默认 OG 图、暗色模式、移动端适配、字体子集化。
 - 2026-12-17：新增本地内容后台 `/admin/`：登录、文章/作品增删改、图片上传、个人资料编辑；公开页面改为预渲染，后台/API 走 Astro Node SSR。已用构建后的 Node 服务器做过浏览器端 E2E。
+- 2026-12-17：GitHub 存储模式已完成：线上后台通过 Contents API 提交到仓库，Altare 自动构建后更新公开页。GitHub 模式已用 mock GitHub API 做完整回归（51 项通过），但还没接真实公网部署。
 - 已用真实信息：名字「彭雨」、职业「毕业生」、一句话简介「一个程序员」、城市「岳阳」、邮箱 `1318343031@qq.com`、GitHub `Aimer0810`。
 - 仍为 `[占位]`：照片、2 个项目、3 篇文章、经历、工具；分类/标签/便签里的示例文案也需要替换。具体位置见下方「占位与替换」。
 - Lighthouse 本地实测（Chrome，2026-12-17，构建后的 Node 服务）：首页移动端 100 / 100 / 100 / 100，首页桌面端 100 / 100 / 100 / 100；文章页、关于页、作品页、文章列表的移动端同样都是四项 100。首页传输约 297 KB、LCP 1.1s。文章页最初因代码注释对比度只有 95，换用高对比代码主题后恢复 100。完整记录见 [`docs/qa.md`](docs/qa.md)。
 - 2026-12-16 做了一轮 UI/UX 打磨：触控目标、交互过渡、标题排版、1024 宽下的卡片遮挡修复、页脚回到顶部；详见下方「UI/UX 优化记录」。Lighthouse 复测仍然全 100。
 - 同日又做了一轮视觉强化：和纸胶带、台灯光晕、蓝色定位点、深蓝联系卡，以及标题升起、荧光笔绘制、便签轻摆和切换、卡片悬停放大、文章箭头滑入、CSS 滚动进度条；详见下方「视觉强化（本轮）」。没有新增运行时依赖。
-- **尚未部署**：`SITE_URL` 仍是 `https://example.com`。当前后台只有本地文件模式，GitHub 线上模式与 Altare 部署留到下一阶段，见「部署（下一阶段）」。
+- **尚未部署**：`SITE_URL` 仍是 `https://example.com`。后台已有本地文件模式和 GitHub 存储模式；GitHub 模式只在本机 mock API 上验证过，还没接真实仓库和 Altare 部署，见「部署」。
 
 ## 快速开始
 
@@ -44,7 +45,7 @@ npm run fonts     # 增加很多新中文字后重新生成字体子集
 - **文章**：新建、编辑、删除；标题、摘要、日期、分类、标签、封面、推荐、草稿、正文。
 - **作品**：新建、编辑、删除；标题、摘要、日期、标签、封面、状态、角色、背景、成果、链接、截图、补充正文。
 - **个人资料**：名字、简介、照片、首页介绍、便签、经历、工具、联系方式；写回 `src/data/site.json` 和 `src/assets/profile-photo.webp`。
-- **图片上传**：在表单里选图后由 sharp 转成 WebP；内容图最大 2000px，个人照片裁成 900×900。
+- **图片上传**：在表单里选图后由 sharp 转成 WebP；内容图最大 2000px，个人照片裁成 900×900。图片会多轮压缩，尽量压在约 900 KB 内，避免 GitHub Contents API 对大文件不稳定。
 
 本地文件模式（`ADMIN_STORE=local`）直接读写仓库文件：
 
@@ -53,7 +54,7 @@ npm run fonts     # 增加很多新中文字后重新生成字体子集
 
 后台路由不在 sitemap 里，页面带 noindex，`robots.txt` 禁止抓取 `/admin/` 和 `/api/admin/`。所有后台 API 都在中间件里校验登录状态（登录、会话检查、退出除外），写操作还会校验 Origin；登录有简单的失败次数限制。
 
-线上模式（`ADMIN_STORE=github`）还没实现，现在的本地后台不要直接暴露到公网。`/admin/` 的界面用独立的异步组件加载，JS/CSS 不会进入公开页面。
+线上模式（`ADMIN_STORE=github`）已经实现，读写通过 GitHub Contents API，保存会生成 commit，等托管平台重新构建后公开页更新。线上部署时把 `GITHUB_TOKEN`（该仓库 Contents 读写权限）、`GITHUB_REPO`、`GITHUB_BRANCH` 配到服务器环境变量里，不要把 token 写进仓库；本地默认继续用文件模式。`/admin/` 的界面用独立的异步组件加载，JS/CSS 不会进入公开页面。
 
 ## 占位与替换
 
@@ -145,7 +146,7 @@ npm run fonts
 | `/blog/tag/[tag]/` | 标签文章列表 |
 | `/blog/archive/` | 按年份归档 |
 | `/about/` | 经历、工具、联系方式 |
-| `/admin/` | 本地内容后台：登录后管理文章、作品和个人资料 |
+| `/admin/` | 内容后台：登录后管理文章、作品和个人资料（本地文件 / GitHub 两种模式） |
 | `/api/admin/*` | 后台 API：登录、内容读写、图片上传与读取；除登录/会话/退出外都要登录 |
 | `/rss.xml`、`/sitemap-index.xml`、`/robots.txt`、未知路径 404 | 附加项 |
 
@@ -192,17 +193,37 @@ npm run fonts
 - 公开页面是预渲染的静态 HTML，零第三方脚本、零统计、零评论系统。后台在 `/admin/` 用 Astro Node SSR + client-only Preact 单独加载，JS/CSS 不会进入公开页面。`/rss.xml`、`/sitemap-index.xml`、`/robots.txt` 和每页 canonical / OG / Twitter 卡片都已配好。
 - Lighthouse 报告生成命令见下方「QA 脚本」；报告输出在 `lighthouse-reports/`（已 gitignore）。
 
-## 部署（下一阶段）
+## 部署
 
-当前后台是**本地文件模式**，写的是本机 `src/content` 和 `src/data/site.json`，还没有线上持久化能力。因此先不要把它直接放到公网；线上后台要等下一阶段补上 GitHub 存储模式。
+目标平台是 **Altare App Hosting**。代码已支持 GitHub 存储模式：后台写入通过 GitHub Contents API 提交到仓库，Altare 的自动部署重新构建后公开页才更新。不要把 `ADMIN_STORE=local` 直接放到公网，因为服务器文件系统在重新部署时不保证保留。
 
-下一阶段的路线：
+### 1. 准备 GitHub token
 
-- **GitHub 存储模式**：用 `ADMIN_STORE=github` 切换，通过 GitHub Contents API 读写仓库；保存时提交到 `main`，Altare 自动重新构建。需要 `GITHUB_TOKEN`（contents 读/写）、`GITHUB_REPO=Aimer0810/pengyu-site`、`GITHUB_BRANCH=main`。
-- **公网后台环境变量**：`ADMIN_USERNAME`、`ADMIN_PASSWORD`、`ADMIN_SESSION_SECRET`（长随机串）、`ADMIN_COOKIE_SECURE=true`、`SITE_URL`。
-- **Altare**：Runtime 选 Node.js 24；Install command `npm ci`；Build command `npm run build`；Start command `npm start`；Health check path `/`。构建产物是 `dist/client` + `dist/server`，由 Astro Node adapter 启动，不再有旧的 `scripts/serve.mjs` 静态服务器。
+在 GitHub 创建一个 fine-grained personal access token，只给 `Aimer0810/pengyu-site` 这个仓库 **Contents: Read and write** 权限（其他权限不要给）。把 token 只保存到 Altare 的环境变量里，不要写进 `.env` 后提交，也不要发到聊天里。
 
-> 当前并没有部署到 Altare，`SITE_URL` 也还是默认值。GitHub 模式的代码还没写；本地验收通过后再实现、部署，并在 Altare 里设置上面的变量。
+### 2. Altare 设置
+
+1. 登录 [console.altare.gg](https://console.altare.gg)，New app → 选择 GitHub 仓库 `Aimer0810/pengyu-site`，分支 `main`。第一次使用按提示安装 GitHub App 或粘贴公开仓库地址。
+2. Runtime 选 **Node.js 24**；Install command `npm ci`；Build command `npm run build`；Start command `npm start`；Health check path `/`；Auto deploy 保持开启。构建产物是 `dist/client` + `dist/server`，由 Astro Node adapter 启动，不再需要旧的 `scripts/serve.mjs` 静态服务器。
+3. 在 App 的 Variables 里设置：
+
+   ```text
+   SITE_URL=https://你的实际域名
+   ADMIN_USERNAME=admin
+   ADMIN_PASSWORD=一个足够长的随机密码
+   ADMIN_SESSION_SECRET=另一个足够长的随机字符串
+   ADMIN_STORE=github
+   ADMIN_COOKIE_SECURE=true
+   GITHUB_TOKEN=刚才创建的 token
+   GITHUB_REPO=Aimer0810/pengyu-site
+   GITHUB_BRANCH=main
+   ```
+
+   `SITE_URL` 只影响 canonical、RSS、sitemap 和 OG 的绝对地址；第一次部署拿到 `https://<app-name>.go.altare.global` 后，把它填成正式地址再重新部署一次。`ADMIN_COOKIE_SECURE=true` 只在 HTTPS 公网开启，本地 HTTP 不要开。
+4. 部署后打开 `https://你的域名/admin/` 登录，新建一篇**草稿**测试保存；在 GitHub 的 commit 里看到 `content: 新建文章 ...`，等 Altare 自动构建完成再检查公开页。确认无误后删除测试草稿。GitHub 模式的列表有短缓存，后台点「刷新」会强制重新拉取。
+5. 以后每次后台保存都会产生一个 `content: ...` commit；手动 `git push` 到 `main` 也会触发 Altare 自动构建。手动部署可用 `altr deploy <app-name>`（先 `altr login` 或设置 `ALTARE_TOKEN`）。
+
+> 当前并没有实际部署到 Altare，也没有真实 GitHub token；上面的 GitHub 模式只在本机 mock API 上做过完整回归。部署时按这里的变量配置即可。
 
 ## QA 脚本
 
@@ -214,6 +235,8 @@ node scripts/shoot.mjs              # 浅色/深色/手机全页截图，另含�
 node scripts/check-interactions.mjs # 主题、触控目标、点击区、页脚锚点、滚动进度、便签轮换、减少动效等，15 项检查
 node scripts/check-build.mjs        # 检查 dist/client 里的内部链接、锚点、图片 alt 和核心 meta
 node scripts/admin-qa.mjs           # 后台浏览器 E2E：登录、新建/删除测试文章、保存个人资料；会读取 .env
+node scripts/mock-github-server.mjs  # 可选：启动 mock GitHub API，默认 127.0.0.1:4399
+node scripts/test-github-mode.mjs   # 可选：针对 GitHub 模式的 51 项回归，需另起服务，见下
 python scripts/make-og.py           # 用 shots/home-desktop.png 生成 public/og-default.png
 ```
 
@@ -247,7 +270,7 @@ src/
   lib/content.ts            # 排序、阅读时间、分类/标签、更新日期
   middleware.ts             # 后台 API 登录校验 / Origin / noindex
   pages/                    # 公开路由、admin/、api/admin/[...path].ts
-  server/                   # 后台 env / auth / 本地存储 / 图片处理 / 内容校验
+  server/                   # 后台 env / auth / 本地+GitHub 存储 / 图片处理 / 内容校验
   admin/                    # 后台 Preact SPA（登录、列表、编辑器、个人资料）
   styles/
     global.css
@@ -259,6 +282,8 @@ scripts/
   make-og.py
   start.mjs                 # npm start 的 Astro Node 服务入口
   admin-qa.mjs
+  mock-github-server.mjs    # 本地 mock GitHub API（仅测试）
+  test-github-mode.mjs      # GitHub 模式回归
   shoot.mjs
   check-interactions.mjs
   check-build.mjs

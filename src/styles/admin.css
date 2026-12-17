@@ -618,6 +618,10 @@
   color: var(--a-muted);
 }
 
+.list-refresh {
+  margin-left: auto;
+}
+
 .item-list {
   display: flex;
   flex-direction: column;

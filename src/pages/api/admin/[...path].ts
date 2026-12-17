@@ -166,6 +166,7 @@ function handleLogout(context: APIContext): Response {
 async function handleProfile(context: APIContext): Promise<Response> {
   const store = getStore();
   if (context.request.method === 'GET') {
+    if (new URL(context.request.url).searchParams.get('refresh') === '1') store.invalidate();
     return json({ profile: await store.getProfile() });
   }
   if (context.request.method !== 'PUT') return json({ error: '不支持的请求方法' }, 405);
@@ -178,6 +179,7 @@ async function handleProfile(context: APIContext): Promise<Response> {
 async function handleContentList(context: APIContext, kind: ContentKind, method: string): Promise<Response> {
   const store = getStore();
   if (method === 'GET') {
+    if (new URL(context.request.url).searchParams.get('refresh') === '1') store.invalidate();
     return json({ items: await store.list(kind) });
   }
   if (method !== 'POST') return json({ error: '不支持的请求方法' }, 405);

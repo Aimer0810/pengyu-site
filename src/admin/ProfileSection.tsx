@@ -7,7 +7,7 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : '操作失败';
 }
 
-export default function ProfileSection() {
+export default function ProfileSection({ store }: { store: 'local' | 'github' }) {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -49,7 +49,13 @@ export default function ProfileSection() {
     try {
       const data = await saveProfile(profile);
       setProfile(data.profile);
-      setNotice({ kind: 'ok', text: '个人资料已保存' });
+      setNotice({
+        kind: 'ok',
+        text:
+          store === 'github'
+            ? '个人资料已保存，已提交到 GitHub，等自动构建完成后前台更新'
+            : '个人资料已保存',
+      });
     } catch (error) {
       setNotice({ kind: 'error', text: errorText(error) });
     } finally {

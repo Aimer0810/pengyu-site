@@ -132,9 +132,9 @@ export default function AdminApp() {
       <main class="admin-main">
         <div class="admin-content">
           {section === 'profile' ? (
-            <ProfileSection key="profile" />
+            <ProfileSection key="profile" store={session.store} />
           ) : (
-            <ContentSection key={section} kind={section === 'articles' ? 'blog' : 'work'} />
+            <ContentSection key={section} kind={section === 'articles' ? 'blog' : 'work'} store={session.store} />
           )}
         </div>
       </main>
