@@ -12,7 +12,6 @@ export interface ProfileData {
     after: string;
   };
   aboutLead: string;
-  stickyNotes: string[];
 }
 
 export class ProfileInputError extends Error {}
@@ -32,21 +31,6 @@ function optionalText(input: Record<string, unknown>, key: string, label: string
   const text = value.trim();
   if (text.length > max) throw new ProfileInputError(`${label}不能超过 ${max} 个字符`);
   return text;
-}
-
-function textList(input: Record<string, unknown>, key: string, label: string, maxItems: number, maxLength: number): string[] {
-  const value = input[key];
-  if (value == null) return [];
-  if (!Array.isArray(value)) throw new ProfileInputError(`${label}格式不正确`);
-  const list = value.map((item) => {
-    if (typeof item !== 'string') throw new ProfileInputError(`${label}必须是文本列表`);
-    // Sticky notes intentionally keep their internal newlines.
-    const text = item.replace(/\r\n/g, '\n').trim();
-    if (text.length > maxLength) throw new ProfileInputError(`${label}单条不能超过 ${maxLength} 个字符`);
-    return text;
-  });
-  if (list.length > maxItems) throw new ProfileInputError(`${label}最多 ${maxItems} 项`);
-  return list.filter(Boolean);
 }
 
 function objectInput(input: Record<string, unknown>, key: string, label: string): Record<string, unknown> {
@@ -88,7 +72,6 @@ export function parseProfileInput(input: unknown): ProfileData {
       after: optionalText(intro, 'after', '介绍后半句', 200),
     },
     aboutLead: optionalText(data, 'aboutLead', '关于我简介', 600),
-    stickyNotes: textList(data, 'stickyNotes', '便签', 8, 80),
   };
 }
 
@@ -99,7 +82,6 @@ export function normalizeProfile(input: unknown): ProfileData {
     : {};
   const read = (value: unknown) => (typeof value === 'string' ? value : '');
   const intro = data.intro && typeof data.intro === 'object' ? (data.intro as Record<string, unknown>) : {};
-  const notes = Array.isArray(data.stickyNotes) ? data.stickyNotes.filter((item): item is string => typeof item === 'string') : [];
 
   return {
     name: read(data.name),
@@ -115,6 +97,5 @@ export function normalizeProfile(input: unknown): ProfileData {
       after: read(intro.after),
     },
     aboutLead: read(data.aboutLead),
-    stickyNotes: notes,
   };
 }

@@ -22,12 +22,20 @@ const isActive = (href: string) => pathname === href || pathname.startsWith(href
     <a class="brand-link" href="/">
       {
         devAvatar ? (
-          <img class="brand-avatar" src={devAvatar} alt="" width={80} height={80} loading="eager" decoding="async" />
+          <img
+            class="brand-avatar"
+            src={devAvatar}
+            alt={`${site.name}的头像`}
+            width={80}
+            height={80}
+            loading="eager"
+            decoding="async"
+          />
         ) : (
           <Image
             class="brand-avatar"
             src={site.photo.src}
-            alt=""
+            alt={`${site.name}的头像`}
             width={80}
             height={80}
             format="webp"

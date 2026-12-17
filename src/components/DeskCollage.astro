@@ -4,7 +4,6 @@ import { site } from '../data/site';
 import ProjectCard from './ProjectCard.astro';
 import PostCard from './PostCard.astro';
 import Polaroid from './Polaroid.astro';
-import StickyNote from './StickyNote';
 
 interface Props {
   project?: WorkEntry;
@@ -35,9 +34,5 @@ const { project, post } = Astro.props;
 
   <div class="desk-item desk-polaroid">
     <Polaroid src={site.photo.src} alt={site.photo.alt} />
-  </div>
-
-  <div class="desk-item desk-note">
-    <StickyNote messages={site.stickyNotes} client:visible />
   </div>
 </div>

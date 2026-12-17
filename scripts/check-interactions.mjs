@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const edge = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-const base = 'http://127.0.0.1:4321';
+const base = (process.env.QA_BASE || 'http://127.0.0.1:4321').replace(/\/+$/, '');
 const port = 9334;
 const profile = path.join(root, '.edge-profile-check');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -93,8 +93,8 @@ try {
   await sleep(300);
   check('toggle switches to light', (await evaluate('document.documentElement.dataset.theme')) === 'light');
   check('choice is persisted', (await evaluate('localStorage.getItem("theme")')) === 'light');
-  const icon = await evaluate('getComputedStyle(document.querySelector(".theme-icon-moon")).display');
-  check('moon icon visible in light mode', icon !== 'none', `display=${icon}`);
+  const icon = await evaluate('getComputedStyle(document.querySelector(".theme-icon-moon")).opacity');
+  check('moon icon visible in light mode', Number(icon) > 0.5, `opacity=${icon}`);
 
   // 3. Reload and confirm persisted light even when system prefers dark.
   await evaluate('location.reload()');
@@ -143,15 +143,7 @@ try {
   }
   check('scroll progress bar tracks page scroll', progressBefore === 'unsupported' || progressBefore !== progressAfter, `${progressBefore} -> ${progressAfter}`);
 
-  // 4. Sticky note cycles on click.
-  await cdp.send('Emulation.setEmulatedMedia', { features: [] });
-  const noteBefore = await evaluate('document.querySelector(".sticky-paper__text")?.textContent');
-  await evaluate('document.querySelector(".sticky-paper").click()');
-  await sleep(300);
-  const noteAfter = await evaluate('document.querySelector(".sticky-paper__text")?.textContent');
-  check('sticky note cycles', Boolean(noteBefore) && Boolean(noteAfter) && noteBefore !== noteAfter, `${JSON.stringify(noteBefore)} -> ${JSON.stringify(noteAfter)}`);
-
-  // 5. Reduced motion disables the desk drop-in animation.
+  // 4. Reduced motion disables the desk drop-in animation.
   await cdp.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
   });

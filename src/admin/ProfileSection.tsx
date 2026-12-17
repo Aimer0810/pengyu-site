@@ -149,41 +149,6 @@ export default function ProfileSection({ store }: { store: 'local' | 'github' })
           />
         </div>
 
-        <h2 class="form-section-title">便签</h2>
-        <p class="form-section-hint">首页便签点击时轮流显示；一条便签里的换行会保留。</p>
-        <div class="repeat-list">
-          {profile.stickyNotes.length === 0 && <p class="empty-inline">还没有便签。</p>}
-          {profile.stickyNotes.map((note, index) => (
-            <div class="repeat-row" key={index}>
-              <TextAreaField
-                label={`便签 ${index + 1}`}
-                name={`profile-note-${index}`}
-                value={note}
-                onChange={(value) =>
-                  patch({ stickyNotes: profile.stickyNotes.map((item, itemIndex) => (itemIndex === index ? value : item)) })
-                }
-                rows={2}
-                wide
-              />
-              <button
-                type="button"
-                class="btn btn--small btn--ghost repeat-row__remove"
-                onClick={() => patch({ stickyNotes: profile.stickyNotes.filter((_, itemIndex) => itemIndex !== index) })}
-              >
-                移除
-              </button>
-            </div>
-          ))}
-        </div>
-        <button
-          type="button"
-          class="btn btn--small"
-          disabled={profile.stickyNotes.length >= 8}
-          onClick={() => patch({ stickyNotes: [...profile.stickyNotes, ''] })}
-        >
-          添加便签
-        </button>
-
         <div class="form-actions">
           <button type="submit" class="btn btn--primary" disabled={saving}>
             {saving ? '保存中…' : '保存个人资料'}

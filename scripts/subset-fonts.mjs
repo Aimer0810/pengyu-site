@@ -115,11 +115,10 @@ async function main() {
     allText += (await readFile(file, 'utf8')) + '\n';
   }
   const siteSource = await readFile(path.join(root, 'src', 'data', 'site.ts'), 'utf8');
-  const stickySource = await readFile(path.join(root, 'src', 'components', 'StickyNote.tsx'), 'utf8');
   const polaroidSource = await readFile(path.join(root, 'src', 'components', 'Polaroid.astro'), 'utf8');
 
   const notoText = uniqueCharacters(BASE_TEXT + CJK_PUNCTUATION + allText);
-  const handText = uniqueCharacters(BASE_TEXT + CJK_PUNCTUATION + siteSource + stickySource + polaroidSource);
+  const handText = uniqueCharacters(BASE_TEXT + CJK_PUNCTUATION + siteSource + polaroidSource);
   const monoText = uniqueCharacters(BASE_TEXT + '·—…→←↗↘↻×' + allText);
 
   console.log(`characters: noto=${[...notoText].length}, hand=${[...handText].length}, mono=${[...monoText].length}`);

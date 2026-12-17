@@ -64,7 +64,6 @@ export interface ProfileData {
   description: string;
   intro: { before: string; highlight: string; after: string };
   aboutLead: string;
-  stickyNotes: string[];
 }
 
 export interface SessionInfo {
