@@ -21,7 +21,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     response = await fetch(`/api/admin/${path}`, {
       method,
       credentials: 'same-origin',
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      // Send JSON content-type on every write, including bodyless DELETE; Astro
+      // treats DELETE without one as a form submission and applies a stricter
+      // cross-origin check that fails behind Altare's TLS proxy.
+      headers: method === 'GET' ? undefined : { 'Content-Type': 'application/json' },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
