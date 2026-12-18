@@ -12,6 +12,9 @@ export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
   trailingSlash: 'always',
+  // CSRF for admin writes is enforced in src/middleware.ts (host-aware so it
+  // works behind Altare's TLS proxy, where request host differs from Origin).
+  security: { checkOrigin: false },
   integrations: [
     preact(),
     mdx(),
