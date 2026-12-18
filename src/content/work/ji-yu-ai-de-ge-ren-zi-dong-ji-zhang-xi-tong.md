@@ -8,7 +8,7 @@ tags:
   - AI
   - 人工智能
   - 记账
-cover: ./_images/draft-mxroaknb-1a6d78.webp
+cover: ./_images/ji-yu-ai-de-ge-ren-zi-dong-ji-zhang-xi-tong-mxt0l14m-9d2025.webp
 coverAlt: 项目结构
 status: 已经做完
 role: 全栈开发
