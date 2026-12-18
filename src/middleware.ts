@@ -1,8 +1,28 @@
 import { defineMiddleware } from 'astro:middleware';
+import type { APIContext } from 'astro';
 import { ADMIN_COOKIE, verifySessionToken } from './server/auth';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const PUBLIC_API = new Set(['/api/admin/login', '/api/admin/session', '/api/admin/logout']);
+
+/**
+ * Behind a TLS-terminating proxy (Altare), Astro may see the request as http
+ * while the browser Origin is https. Match on host instead of exact origin.
+ */
+function isAllowedOrigin(origin: string, context: APIContext): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+  const forwardedHost = context.request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const hosts = [context.url.host, context.request.headers.get('host'), forwardedHost]
+    .filter((value): value is string => Boolean(value))
+    .map((value) => value.toLowerCase());
+  return hosts.includes(parsed.host.toLowerCase());
+}
 
 function jsonError(status: number, message: string): Response {
   return new Response(JSON.stringify({ error: message }), {
@@ -22,8 +42,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (isAdminApi) {
     if (!SAFE_METHODS.has(context.request.method)) {
       const origin = context.request.headers.get('origin');
-      // Same-origin admin requests should match; allow non-browser clients without Origin.
-      if (origin && origin !== context.url.origin) {
+      // Same-host admin requests pass; non-browser clients may omit Origin.
+      if (origin && !isAllowedOrigin(origin, context)) {
         return jsonError(403, '请求来源不被允许');
       }
     }
