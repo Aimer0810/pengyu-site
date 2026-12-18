@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import type { APIContext } from 'astro';
 import { ADMIN_COOKIE, verifySessionToken } from './server/auth';
+import { readEnv } from './server/env';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const PUBLIC_API = new Set(['/api/admin/login', '/api/admin/session', '/api/admin/logout']);
@@ -18,7 +19,13 @@ function isAllowedOrigin(origin: string, context: APIContext): boolean {
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
   const forwardedHost = context.request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-  const hosts = [context.url.host, context.request.headers.get('host'), forwardedHost]
+  let siteHost = '';
+  try {
+    siteHost = new URL(readEnv('SITE_URL')).host;
+  } catch {
+    // SITE_URL is optional; ignore when unset/malformed.
+  }
+  const hosts = [context.url.host, context.request.headers.get('host'), forwardedHost, siteHost]
     .filter((value): value is string => Boolean(value))
     .map((value) => value.toLowerCase());
   return hosts.includes(parsed.host.toLowerCase());
