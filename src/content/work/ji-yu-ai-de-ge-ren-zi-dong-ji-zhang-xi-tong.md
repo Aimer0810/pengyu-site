@@ -13,6 +13,7 @@ coverAlt: 项目结构
 status: 已经做完
 role: 全栈开发
 link: 'https://github.com/Aimer0810/autobookkeeper.git'
+demo: 'https://tiantian-bookkeeper.go.altare.global/'
 featured: true
 gallery: []
 ---

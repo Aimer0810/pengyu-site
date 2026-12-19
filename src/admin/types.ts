@@ -28,6 +28,7 @@ export interface WorkData {
   status: string;
   role: string;
   link?: string;
+  demo?: string;
   featured: boolean;
   gallery: GalleryImage[];
 }

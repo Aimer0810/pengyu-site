@@ -12,6 +12,7 @@ coverAlt: 项目首页
 status: 已经做完
 role: 全栈开发
 link: 'https://github.com/Aimer0810/ai-personal-assistant.git'
+demo: 'https://tiantian-lingshu.go.altare.global/'
 featured: true
 gallery: []
 ---

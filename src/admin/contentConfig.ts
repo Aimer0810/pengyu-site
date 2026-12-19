@@ -84,7 +84,8 @@ export const contentConfig: Record<
       { name: 'coverAlt', label: '封面 alt', type: 'text', required: true, wide: true, placeholder: '描述封面截图里的内容' },
       { name: 'status', label: '状态', type: 'text', placeholder: '最近在做' },
       { name: 'role', label: '我的角色', type: 'text', required: true, wide: true },
-      { name: 'link', label: '项目链接（可选）', type: 'url', wide: true, placeholder: 'https://…' },
+      { name: 'link', label: '项目链接 / 源码（可选）', type: 'url', wide: true, placeholder: 'https://…' },
+      { name: 'demo', label: '在线体验地址（可选）', type: 'url', wide: true, placeholder: 'https://…' },
       { name: 'featured', label: '设为推荐', type: 'checkbox' },
       { name: 'gallery', label: '截图', type: 'gallery', wide: true, hint: '每张截图都要写 alt；最多 12 张' },
     ],
@@ -98,6 +99,7 @@ export const contentConfig: Record<
       status: '最近在做',
       role: '',
       link: '',
+      demo: '',
       featured: false,
       gallery: [],
     },
@@ -115,6 +117,7 @@ export function formFromEntry(kind: ContentKind, data: Record<string, unknown>):
     base.cover = data.cover ?? '';
     base.coverAlt = data.coverAlt ?? '';
     base.link = data.link ?? '';
+    base.demo = data.demo ?? '';
     base.gallery = Array.isArray(data.gallery) ? data.gallery : [];
   }
   return base;

@@ -15,6 +15,7 @@ const work = defineCollection({
       status: z.string().default('最近在做'),
       role: z.string(),
       link: z.url().optional(),
+      demo: z.url().optional(),
       featured: z.boolean().default(false),
       gallery: z
         .array(

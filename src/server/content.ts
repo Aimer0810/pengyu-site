@@ -30,6 +30,7 @@ export interface WorkData {
   status: string;
   role: string;
   link?: string;
+  demo?: string;
   featured: boolean;
   gallery: GalleryImage[];
 }
@@ -210,6 +211,7 @@ export function parseWorkFile(slug: string, source: string): WorkRecord {
       status: normalizeString(data.status) || '最近在做',
       role: normalizeString(data.role),
       link: normalizeString(data.link) || undefined,
+      demo: normalizeString(data.demo) || undefined,
       featured: data.featured === true,
       gallery: normalizeImageList(data.gallery),
     },
@@ -254,6 +256,8 @@ export function parseWorkInput(input: Record<string, unknown>): WorkData & { bod
   const role = text(input, 'role', '我的角色', { max: 300 });
   const link = optionalText(input, 'link', '项目链接', 500);
   if (link && !/^https?:\/\//i.test(link)) throw new ContentInputError('项目链接必须以 http:// 或 https:// 开头');
+  const demo = optionalText(input, 'demo', '在线体验地址', 500);
+  if (demo && !/^https?:\/\//i.test(demo)) throw new ContentInputError('在线体验地址必须以 http:// 或 https:// 开头');
 
   const galleryValue = input.gallery;
   if (galleryValue != null && !Array.isArray(galleryValue)) {
@@ -281,6 +285,7 @@ export function parseWorkInput(input: Record<string, unknown>): WorkData & { bod
     status,
     role,
     ...(link ? { link } : {}),
+    ...(demo ? { demo } : {}),
     featured: booleanInput(input, 'featured'),
     gallery,
     body: '',
